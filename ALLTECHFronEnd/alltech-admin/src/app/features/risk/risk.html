@@ -1,0 +1,188 @@
+<div class="page-head">
+  <div>
+    <h1>Risk &amp; Fraud</h1>
+    <p>Fraud rules, screening alerts and investigations. Payment stores and enforces the rules; changes go through approval.</p>
+  </div>
+  @if (canPropose()) {
+    <div class="page-actions">
+      @if (commandsEnabled() === false) {
+        <span class="waiting-note" title="Payment does not yet provide commands to create, change or enable/disable risk rules.">
+          Rule changes unavailable until Payment adds support
+        </span>
+      }
+      <button class="btn btn-primary btn-sm" type="button" [disabled]="!actionsOpen()" (click)="propose()">Propose rule</button>
+    </div>
+  }
+</div>
+
+<div class="kpi-grid risk-kpis">
+  <div class="kpi"><span class="label">Active rules</span><span class="value">{{ count('active_rules') }}</span></div>
+  <div class="kpi" [attr.data-tone]="count('open_cases') !== '0' && count('open_cases') !== '—' ? 'warn' : null">
+    <span class="label">Open cases</span><span class="value">{{ count('open_cases') }}</span>
+  </div>
+  <div class="kpi" [attr.data-tone]="count('open_alerts') !== '0' && count('open_alerts') !== '—' ? 'bad' : null">
+    <span class="label">Screening flags</span><span class="value">{{ count('open_alerts') }}</span>
+  </div>
+</div>
+
+<div class="fin-tabs" role="tablist">
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'rules'" (click)="show('rules')">Rules</button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'alerts'" (click)="show('alerts')">Screening alerts</button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'investigations'" (click)="show('investigations')">Investigations</button>
+</div>
+
+@switch (tab()) {
+  @case ('rules') {
+    @if (pendingCreations().length) {
+      <div class="banner" data-tone="info">
+        {{ pendingCreations().length }} proposed rule{{ pendingCreations().length === 1 ? '' : 's' }} waiting for approval:
+        @for (a of pendingCreations(); track a.id; let last = $last) {
+          <a [routerLink]="['/approvals', a.id]">{{ proposedName(a) }}</a>{{ last ? '' : ', ' }}
+        }
+      </div>
+    }
+
+    @if (rulesUnavailable()) {
+      <app-owner-unavailable feature="Risk rules" owner="Payment" needs="a reachable risk rules API" />
+    } @else {
+      <section class="panel">
+        <div class="panel-body">
+          @if (rulesError(); as e) {
+            <p class="side-note">{{ e }}</p>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="loadRules()">Retry</button>
+          } @else if (rulesLoading() && !rulesLoaded()) {
+            <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+          } @else if (!rules().length) {
+            <p class="side-note">No risk rules are configured in Payment.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table risk-rules">
+                <thead>
+                  <tr>
+                    <th>Rule</th><th>Matches</th><th>Action</th><th>Applies to</th><th class="num">Priority</th><th>Status</th><th>Latest change</th>
+                    @if (canPropose()) { <th class="row-actions"></th> }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of rules(); track r.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ r.name }}</strong>
+                        @if (r.description) { <div class="muted small">{{ r.description }}</div> }
+                        <div class="muted small mono">{{ r.ruleType }} · since {{ day(r.createdAtUtc) }}</div>
+                      </td>
+                      <td class="conditions">{{ describe(r.ruleType, r.conditions) }}</td>
+                      <td><app-fin-badge [label]="r.action" [tone]="r.action === 'decline' ? 'bad' : 'warn'" /></td>
+                      <td>{{ scope(r) }}</td>
+                      <td class="num">{{ r.priority }}</td>
+                      <td><app-fin-badge [label]="r.status" /></td>
+                      <td>
+                        @if (latest(r.id); as a) {
+                          <a [routerLink]="['/approvals', a.id]"><app-fin-badge [label]="approvalLabel(a)" [tone]="approvalTone(a)" [raw]="true" /></a>
+                        } @else { <span class="muted">—</span> }
+                      </td>
+                      @if (canPropose()) {
+                        <td class="row-actions">
+                          <button class="btn btn-ghost btn-xs" type="button" [disabled]="!actionsOpen() || hasOpenChange(r.id)" (click)="edit(r)">Request change</button>
+                          <button class="btn btn-ghost btn-xs" type="button" [disabled]="!actionsOpen() || hasOpenChange(r.id)" (click)="toggle(r)">
+                            {{ isActive(r) ? 'Request disable' : 'Request enable' }}
+                          </button>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  @case ('alerts') {
+    @if (alerts.unavailable()) {
+      <app-owner-unavailable feature="Screening alerts" owner="Payment" />
+    } @else {
+      <section class="panel">
+        <div class="panel-body">
+          @if (alerts.error(); as e) {
+            <p class="side-note">{{ e }}</p>
+          } @else if (!alerts.loaded()) {
+            <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+          } @else if (!alerts.rows().length) {
+            <p class="side-note">No screening alerts.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table static-rows">
+                <thead><tr><th>Source</th><th>Subject</th><th>Result</th><th>Detail</th><th>Screened</th><th>Review</th></tr></thead>
+                <tbody>
+                  @for (a of alerts.rows(); track a.id) {
+                    <tr>
+                      <td>{{ humanize(a.source) }}</td>
+                      <td>{{ humanize(a.subjectType) }} <span class="mono">{{ shortId(a.subjectId) }}</span></td>
+                      <td><app-fin-badge [label]="a.result" [tone]="a.result === 'clear' ? 'good' : a.result === 'error' ? 'muted' : 'bad'" /></td>
+                      <td>{{ a.detail || '—' }}</td>
+                      <td>{{ when(a.createdAtUtc) }}</td>
+                      <td><app-fin-badge [label]="a.open ? 'Needs review' : 'Closed'" [tone]="a.open ? 'warn' : 'muted'" [raw]="true" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <app-fin-pager [query]="alerts" />
+          }
+        </div>
+      </section>
+    }
+  }
+
+  @case ('investigations') {
+    @if (investigations.unavailable()) {
+      <app-owner-unavailable feature="Investigations" owner="Payment" />
+    } @else {
+      <section class="panel">
+        <div class="panel-body">
+          @if (investigations.error(); as e) {
+            <p class="side-note">{{ e }}</p>
+          } @else if (!investigations.loaded()) {
+            <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+          } @else if (!investigations.rows().length) {
+            <p class="side-note">No open investigations.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table">
+                <thead><tr><th>Case</th><th>Type</th><th>Merchant</th><th>Payment</th><th>Description</th><th>Status</th><th>Deadline</th><th>Opened</th></tr></thead>
+                <tbody>
+                  @for (d of investigations.rows(); track d.id) {
+                    <tr [routerLink]="['/disputes', d.id]">
+                      <td class="mono">{{ shortId(d.id) }}</td>
+                      <td>{{ humanize(d.caseType) }}</td>
+                      <td>{{ merchants.name(d.merchantId) }}</td>
+                      <td class="mono">{{ shortId(d.paymentIntentId) }}</td>
+                      <td>{{ d.description || '—' }}</td>
+                      <td><app-fin-badge [label]="d.status" /></td>
+                      <td>{{ day(d.deadlineUtc) }}</td>
+                      <td>{{ when(d.createdAtUtc) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <app-fin-pager [query]="investigations" />
+          }
+        </div>
+      </section>
+    }
+  }
+}
+
+@if (editing()) {
+  <app-risk-rule-dialog [rule]="editingRule()" (submitted)="onSubmitted($event)" (cancelled)="editing.set(null)" />
+}
+
+@if (toggling(); as r) {
+  <app-fee-reason-dialog [title]="toggleTitle(r)" [message]="toggleMessage(r)" confirmLabel="Submit for approval"
+                         [tone]="isActive(r) ? 'danger' : 'primary'" [busy]="submitting()"
+                         (confirmed)="submitToggle($event)" (cancelled)="toggling.set(null)" />
+}

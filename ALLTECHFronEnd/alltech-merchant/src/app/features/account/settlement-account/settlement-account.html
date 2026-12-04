@@ -1,0 +1,290 @@
+@if (!embedded) {
+  <div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg>
+      Settlement Bank Account
+    </h1>
+    <p>Designated commercial bank account for receiving daily payout disbursements and automated settlements.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-outline" routerLink="/balance">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+      View Balance &amp; Payouts
+    </a>
+  </div>
+</div>
+}
+
+<article class="settlement-card" [class.embedded-card]="embedded">
+  <!-- Loading state -->
+  @if (loading()) {
+    <div class="loading-box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin" style="color:var(--xpay-bright-blue)"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      <p>Loading settlement bank account details…</p>
+    </div>
+  } @else {
+    <!-- Global feedback alerts -->
+    @if (errorMessage()) {
+      <div class="alert-box alert-error">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        <span style="flex:1">{{ errorMessage() }}</span>
+        <button type="button" class="btn-toggle-mask" (click)="load()">Retry</button>
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="alert-box alert-success">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span>{{ successMessage() }}</span>
+      </div>
+    }
+
+    <!-- MODE 1: Active Account Overview (when account exists and not editing) -->
+    @if (account() && !isEditing()) {
+      <header class="card-head">
+        <div class="head-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          <h3>Active Settlement Account</h3>
+        </div>
+        <div class="head-actions">
+          @switch (account()?.status) {
+            @case ('Verified') {
+              <span class="status-pill status-verified">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                Verified &amp; Active
+              </span>
+            }
+            @case ('PendingVerification') {
+              <span class="status-pill status-pending">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Pending Hold
+              </span>
+            }
+            @case ('Rejected') {
+              <span class="status-pill status-rejected">Verification Rejected</span>
+            }
+            @case ('Suspended') {
+              <span class="status-pill status-suspended">Payouts Suspended</span>
+            }
+            @default {
+              <span class="status-pill status-pending">{{ account()?.status }}</span>
+            }
+          }
+
+          @if (canManageAccount()) {
+          <button type="button" class="btn-secondary-action" (click)="startEditing()" style="height:36px;padding:0 14px;font-size:0.82rem">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Change Details</span>
+          </button>
+          }
+        </div>
+      </header>
+
+      <!-- Security Hold Alert (if in verification hold) -->
+      @if (account()?.status === 'PendingVerification' && account()?.verificationHoldExpiresAtUtc) {
+        <div class="security-alert-box hold-notice">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div>
+            <strong>24-Hour Security Hold Active:</strong>
+            Disbursements to this account are undergoing routine compliance verification and are temporarily held until <strong>{{ account()?.verificationHoldExpiresAtUtc | date:'medium' }}</strong>. Automatic daily payouts will resume immediately upon expiration.
+          </div>
+        </div>
+      } @else if (account()?.status === 'Verified') {
+        <div class="security-alert-box verified-notice">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <div>
+            <strong>Account Verified:</strong>
+            All daily net payouts from customer transactions are deposited into this commercial bank account per your settlement schedule.
+          </div>
+        </div>
+      }
+
+      <div class="account-info-grid">
+        <!-- Bank Name -->
+        <div class="info-box">
+          <span class="info-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/></svg>
+            Commercial Bank
+          </span>
+          <div class="info-value">
+            {{ getProviderDisplayName(account()?.providerCode) || account()?.providerName || account()?.bankName || account()?.providerCode }}
+          </div>
+        </div>
+
+        <!-- Account Number -->
+        <div class="info-box">
+          <span class="info-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            Account Number
+          </span>
+          <div class="info-value">
+            <span class="mono-value">{{ maskedAccountNumber }}</span>
+            <button
+              type="button"
+              class="btn-toggle-mask"
+              (click)="toggleShowAccountNumber()"
+              [attr.aria-label]="showAccountNumber() ? 'Mask account number' : 'Show full account number'">
+              @if (showAccountNumber()) {
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                <span>Hide</span>
+              } @else {
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Show</span>
+              }
+            </button>
+          </div>
+        </div>
+
+        <!-- Account Holder Name -->
+        <div class="info-box">
+          <span class="info-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Registered Account Holder
+          </span>
+          <div class="info-value">
+            {{ account()?.accountHolderName }}
+          </div>
+        </div>
+
+        <!-- Settlement Currency & Schedule -->
+        <div class="info-box">
+          <span class="info-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+            Settlement Currency
+          </span>
+          <div class="info-value" style="display:flex;align-items:center;gap:8px">
+            <span>{{ account()?.currency || 'ETB' }}</span>
+            <span style="font-size:0.75rem;font-weight:500;color:var(--xpay-text-soft)">Daily automated payout</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- MODE 2: Edit or Setup Form -->
+    @if ((!account() && canManageAccount()) || isEditing()) {
+      <header class="card-head">
+        <div class="head-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          <h3>{{ account() ? 'Update Settlement Bank Account' : 'Configure Settlement Bank Account' }}</h3>
+        </div>
+        @if (account()) {
+          <button type="button" class="btn-secondary-action" (click)="cancelEditing()" [disabled]="saving()" style="height:36px;padding:0 14px;font-size:0.82rem">
+            Cancel
+          </button>
+        }
+      </header>
+
+      <div class="security-alert-box info-notice">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>
+        <div>
+          <strong>Security Notice:</strong>
+          Any change to your settlement bank account places automated disbursements on a temporary 24-hour verification hold for security compliance and fraud prevention.
+        </div>
+      </div>
+
+      <form (ngSubmit)="save()">
+        <div class="form-grid">
+          <!-- Commercial Bank Selection -->
+          <label class="field">
+            <span>Commercial Bank <strong style="color:#d9534f">*</strong></span>
+            @if (loadingProviders()) {
+              <div style="font-size: 0.85rem; color: var(--xpay-text-soft); padding: 8px 0; display: flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                <span>Loading available banks…</span>
+              </div>
+            } @else {
+              <select
+                [ngModel]="selectedProviderCode"
+                (ngModelChange)="onProviderSelect($event)"
+                name="providerSelect"
+                [class.input-error]="providerError">
+                <option value="" disabled>-- Select a Commercial Bank --</option>
+                @for (provider of activeProviders(); track provider.providerCode) {
+                  <option [value]="provider.providerCode">
+                    {{ provider.displayName }} ({{ provider.providerCode }})
+                  </option>
+                }
+              </select>
+            }
+            @if (providerError) {
+              <span class="field-error">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                {{ providerError }}
+              </span>
+            }
+          </label>
+
+          <!-- Account Number -->
+          <label class="field">
+            <span>Bank Account Number <strong style="color:#d9534f">*</strong></span>
+            <input
+              type="text"
+              name="accountNumber"
+              [(ngModel)]="accountNumber"
+              (input)="onAccountNumberInput($event)"
+              (blur)="onAccountNumberBlur()"
+              required
+              placeholder="e.g. 1000 1234 5678"
+              autocomplete="off"
+              [class.input-error]="accountNumberError" />
+            <span class="field-hint">Only numeric digits and spaces are permitted (4 to 34 characters).</span>
+            @if (accountNumberError) {
+              <span class="field-error">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                {{ accountNumberError }}
+              </span>
+            }
+          </label>
+
+          <!-- Account Holder Name -->
+          <label class="field">
+            <span>Account Holder Name <strong style="color:#d9534f">*</strong></span>
+            <input
+              type="text"
+              name="accountHolderName"
+              [(ngModel)]="accountHolderName"
+              (input)="onAccountHolderInput($event)"
+              (blur)="onAccountHolderBlur()"
+              required
+              placeholder="e.g. ABC Hotel PLC"
+              [class.input-error]="accountHolderError" />
+            <span class="field-hint">Must match legal corporate bank registration (letters and characters only, no numbers).</span>
+            @if (accountHolderError) {
+              <span class="field-error">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                {{ accountHolderError }}
+              </span>
+            }
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary-action" type="submit" [disabled]="saving()">
+            @if (saving()) {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              <span>Saving Account…</span>
+            } @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span>{{ account() ? 'Update Settlement Account' : 'Save Settlement Account' }}</span>
+            }
+          </button>
+
+          @if (account()) {
+            <button class="btn-secondary-action" type="button" (click)="cancelEditing()" [disabled]="saving()">
+              Cancel
+            </button>
+          }
+        </div>
+      </form>
+    } @else if (!account() && !canManageAccount()) {
+      <div class="empty-state" style="padding: 40px 20px; text-align: center;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--xpay-muted);margin-bottom:12px">
+          <rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>
+        </svg>
+        <h4 style="margin:0 0 6px;color:var(--xpay-navy)">No Settlement Account Configured</h4>
+        <p style="margin:0;color:var(--xpay-muted);font-size:0.88rem">An account manager or owner must configure a commercial bank account for disbursements.</p>
+      </div>
+    }
+  }
+</article>

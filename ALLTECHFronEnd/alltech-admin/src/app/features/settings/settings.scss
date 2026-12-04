@@ -1,0 +1,70 @@
+.settings-layout { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: start; }
+
+.settings-nav { padding: 8px; }
+.settings-nav-item {
+  display: block; width: 100%; text-align: left; padding: 10px 14px;
+  border: none; background: transparent; border-radius: 8px; cursor: pointer;
+  font-family: inherit; font-size: 0.88rem; color: var(--xpay-text); margin-bottom: 2px;
+}
+.settings-nav-item:hover { background: #f0f6fa; }
+.settings-nav-item.active { background: rgba(11,79,138,0.08); color: var(--xpay-dark-blue); font-weight: 600; }
+
+.settings-content { display: grid; gap: 10px; }
+
+.add-setting-note { margin: 0 0 14px; font-size: 0.82rem; }
+.add-setting-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.add-setting-grid .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--xpay-text-soft);
+}
+.add-setting-grid .field-wide { grid-column: 1 / -1; }
+.add-setting-grid input,
+.add-setting-grid select {
+  padding: 8px 12px;
+  border: 1px solid #d5e0ea;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  color: var(--xpay-text);
+  background: #fff;
+}
+
+.setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.setting-info { flex: 1; }
+.setting-key { font-size: 0.86rem; color: var(--xpay-dark-blue); margin-bottom: 3px; }
+.setting-desc { font-size: 0.82rem; color: var(--xpay-text-soft); margin-bottom: 3px; }
+.setting-meta { font-size: 0.74rem; }
+
+.setting-value-area { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.setting-current { display: flex; align-items: center; gap: 8px; }
+.setting-input {
+  padding: 8px 12px; border: 1px solid var(--xpay-bright-blue); border-radius: 8px;
+  font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.86rem; outline: none; min-width: 220px;
+}
+.setting-actions { display: flex; gap: 6px; }
+
+.sensitive-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--xpay-text-soft);
+  white-space: nowrap;
+  input { margin: 0; }
+}
+
+.sensitive-badge {
+  font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+  background: rgba(217,83,79,0.1); color: #d9534f; letter-spacing: 0.04em;
+}
+
+@media (max-width: 760px) { .settings-layout { grid-template-columns: 1fr; } }

@@ -1,0 +1,35 @@
+﻿/* Shared page/form/button look comes from users.scss. */
+
+.card { padding: 24px; max-width: 640px; }
+.card h2 { margin: 0 0 6px; font-size: 1.1rem; color: var(--xpay-navy); }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.card-head .muted { margin: 0; }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.inline-form { margin-top: 18px; max-width: 380px; }
+.inline-form .muted { margin: 0 0 12px; }
+.small { font-size: 0.8rem; }
+
+.note {
+  background: rgba(0, 159, 181, 0.08); border: 1px solid rgba(0, 159, 181, 0.25);
+  color: var(--xpay-dark-blue); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; margin-bottom: 16px;
+}
+
+.steps { margin: 14px 0 6px; padding-left: 20px; display: grid; gap: 12px; font-size: 0.9rem; color: var(--xpay-text); }
+.steps a { color: var(--xpay-dark-blue); font-weight: 600; }
+.secret {
+  display: block; margin: 8px 0 6px; padding: 10px 14px; border-radius: 10px;
+  background: #f0f6fa; border: 1px solid #dbe9f2; color: var(--xpay-navy);
+  font-size: 1rem; letter-spacing: 0.08em; overflow-wrap: anywhere; user-select: all;
+}
+
+.codes {
+  list-style: none; margin: 16px 0 4px; padding: 14px; border-radius: 12px;
+  background: #f8fbfd; border: 1px dashed #c9dbe6;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px;
+}
+.codes li { font-size: 0.95rem; color: var(--xpay-navy); }
+
+@media (max-width: 520px) {
+  .codes { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,104 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+.vs/
+*.runsettings
+
+# EF Core / local databases
+*.db
+*.mdf
+*.ldf
+
+# Environment & secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+*.secret.json
+
+# appsettings are environment-specific: they hold real connection strings and
+# secrets. NEVER commit them — copy the committed *.example templates instead
+# (see README "Configuration"). Tracks the per-module files in XPAYBackEnd.
+appsettings*.json
+!appsettings*.json.example
+appsettings.*.local.json
+
+# Logs
+*.log
+logs/
+
+# IDEs and editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / Angular (safety net — per-app .gitignore files also exist)
+node_modules/
+dist/
+.angular/
+.tmp/
+!package.json
+!package-lock.json
+!pnpm-lock.yaml
+
+# Misc
+*.swp
+npm-debug.log*
+yarn-error.log*
+
+# Unwanted legacy files
+sample-app/
+deploy/
+docs/
+configure-skypay-iis.ps1
+SkyPay_*.xlsx
+merchant-mock-skypay-checkout.png
+skypay-*.html
+skypay-*.png
+skypay-*.cer
+skypay-logo.png
+
+# Personal & Local Documentation (not shared with team)
+XPAYBackEnd/docs/*
+!XPAYBackEnd/docs/ModuleMapping.md
+XPAYBackEnd/src/Modules/Admin/Admin.Api/Admin.Api.csproj
+XPAYBackEnd/src/Modules/Admin/Admin.Infrastructure/DataContexts/AdminDbContextFactory.cs
+XPAYBackEnd/src/Modules/Identity/Identity.Infrastructure/DataContexts/IdentityDbContextFactory.cs
+XPAYBackEnd/src/Modules/Merchant/Merchant.Infrastructure/DataContexts/MerchantDbContextFactory.cs
+XPAYBackEnd/src/Modules/Payment/Payment.Infrastructure/DataContexts/PaymentDbContextFactory.cs
+XPAYFronEnd/xpay-merchant/package.json
+XPAYFronEnd/xpay-merchant/package-lock.json
+XPAYFronEnd/xpay-merchant/angular.json
+XPay_Roadmap_Tikimt_2019.pptx
+XPay_Admin_Detailed_Roadmap_v1.1.docx
+
+XPAYBackEnd/src/Modules/Identity/Identity.Infrastructure/DataContexts/IdentityDbContextFactory.cs
+XPAYBackEnd/src/Modules/Merchant/Merchant.Infrastructure/DataContexts/MerchantDbContextFactory.cs
+XPAYFronEnd/xpay-merchant/angular.json
+XPAYFronEnd/xpay-admin/angular.json
+XPAYBackEnd/src/Modules/Admin/Admin.Infrastructure/DataContexts/AdminDbContextFactory.cs
+XPAYBackEnd/src/Modules/Identity/Identity.Infrastructure/DataContexts/IdentityDbContextFactory.cs
+XPAYBackEnd/src/Modules/Merchant/Merchant.Infrastructure/DataContexts/MerchantDbContextFactory.cs
+XPAYFronEnd/xpay-admin/angular.json
+XPAYFronEnd/xpay-admin/package-lock.json
+XPAYFronEnd/xpay-admin/package.json
+XPAYFronEnd/xpay-merchant/package-lock.json
+XPAYFronEnd/xpay-merchant/package.json
+XPAYFronEnd/xpay-merchant/package.json
+.vscode/extensions.json
+XPAYFronEnd/xpay-admin/package-lock.json
+docs/MERCHANT_PAYMENT_ENVIRONMENT_SPEC.md
+XPAYBackEnd/src/Modules/Payment/README_ENVIRONMENT.md
+XPAYFronEnd/xpay-admin/package-lock.json
+XPAYFronEnd/xpay-admin/package-lock.json
+prototype
+.env.example
+XPAYBackEnd/src/Modules/Merchant/Merchant.Infrastructure/DataContexts/MerchantDbContextFactory.cs
+XPAYBackEnd/src/Modules/Payment/Payment.Infrastructure/DataContexts/PaymentDbContextFactory.cs

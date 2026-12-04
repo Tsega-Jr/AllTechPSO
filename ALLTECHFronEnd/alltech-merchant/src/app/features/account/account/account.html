@@ -1,0 +1,1217 @@
+<div class="page-head">
+  <div>
+    <h1>Merchant Account</h1>
+  </div>
+  <div class="head-actions">
+    <span class="status-pill" [attr.data-status]="status">{{ status }}</span>
+    @if (status === 'Draft' || status === 'Remediation') {
+    <button class="btn btn-gold" type="button" (click)="applyForVerification()" [disabled]="submittingApplication">
+      @if (submittingApplication) {
+      <span>Submitting...</span>
+      } @else {
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+      <span>Submit Application</span>
+      }
+    </button>
+    }
+  </div>
+</div>
+
+<!-- Subtabs Navigation -->
+<nav class="account-tabs">
+  <button class="tab-btn" type="button" [class.active]="activeTab === 'business'" (click)="setTab('business')">
+    Business Information
+    @if (legalName.trim()) {
+    <span class="badge-dot done"></span>
+    }
+  </button>
+
+  <button class="tab-btn" type="button" [class.active]="activeTab === 'kyc'" (click)="setTab('kyc')">
+    KYC Documents
+    <span class="badge-count"
+      [class.done]="(checklist?.uploadedCount || 0) >= (checklist?.totalRequired || checklist?.requirements?.length || 1)">
+      {{ checklist?.uploadedCount || 0 }}/{{ checklist?.totalRequired || checklist?.requirements?.length || 0 }}
+    </span>
+  </button>
+
+  <button class="tab-btn" type="button" [class.active]="activeTab === 'status'" (click)="setTab('status')">
+    Verification Status
+  </button>
+
+  <button class="tab-btn" type="button" [class.active]="activeTab === 'settlement'" (click)="setTab('settlement')">
+    Settlement Account
+  </button>
+
+  <button class="tab-btn" type="button" [class.active]="activeTab === 'history'" (click)="setTab('history')">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      style="vertical-align:-2px">
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+    Change History
+  </button>
+</nav>
+
+<!-- Alert Messages -->
+@if (errorMessage) {
+<div class="alert alert-error">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
+  </svg>
+  <div class="alert-content">
+    <span>{{ errorMessage }}</span>
+    @if (validationErrors.length > 0) {
+    <button class="btn-alert-link" type="button" (click)="showValidationModal = true">
+      View Required Checklist ({{ validationErrors.length }}) ->
+    </button>
+    }
+  </div>
+</div>
+}
+
+@if (successMessage) {
+<div class="alert alert-success">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </svg>
+  <span>{{ successMessage }}</span>
+</div>
+}
+
+@if (contactInfoSuccess) {
+<div class="alert alert-success">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </svg>
+  <span>{{ contactInfoSuccess }}</span>
+</div>
+}
+
+<!-- ========================================== -->
+<!-- TAB 1: BUSINESS INFORMATION                -->
+<!-- ========================================== -->
+<!-- ========================================== -->
+<!-- TAB 1: BUSINESS INFORMATION & PROFILE      -->
+<!-- ========================================== -->
+@if (activeTab === 'business') {
+@if (isSubmittedOrApproved) {
+<!-- Profile View & Allowed Field Editing Mode -->
+<div class="panel form-panel">
+  <!-- Section 1: Regulated Legal Identity (Locked) -->
+  <div class="section-header">
+    <div class="section-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        style="color:var(--xpay-dark-blue)">
+        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </svg>
+      <h4>Regulated Legal Entity Identity</h4>
+    </div>
+    <span class="lock-badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </svg>
+      Locked under KYC Compliance
+    </span>
+  </div>
+
+  <div class="form-grid">
+    <label class="field field-locked">
+      <span>Legal Entity Structure</span>
+      <input type="text" [disabled]="true" [value]="legalEntityType" readonly />
+    </label>
+
+    <label class="field field-locked">
+      <span>Business Sector</span>
+      <input type="text" [disabled]="true" [value]="businessSector || '-'" readonly />
+    </label>
+
+    <label class="field field-locked">
+      <span>Registered Legal Name</span>
+      <input type="text" [disabled]="true" [value]="legalName" readonly />
+    </label>
+
+    <label class="field field-locked">
+      <span>Tax Identification Number (TIN)</span>
+      <input type="text" [disabled]="true" [value]="tin || '-'" readonly />
+    </label>
+
+    <label class="field field-locked">
+      <span>Commercial Registration / License No.</span>
+      <input type="text" [disabled]="true" [value]="registrationNumber || '-'" readonly />
+    </label>
+  </div>
+
+  <div class="lock-footnote">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </svg>
+    <span>To change your registered corporate name, tax identification, or legal structure, an official compliance
+      amendment certificate must be submitted.</span>
+  </div>
+
+  <hr class="section-divider" />
+
+  <!-- Section 2: Operational Contact & Brand (Editable) -->
+  <form (ngSubmit)="saveContactInfo()">
+    <div class="section-header">
+      <div class="section-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          style="color:var(--xpay-dark-blue)">
+          <path
+            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+        </svg>
+        <h4>Operational Contact &amp; Public Profile</h4>
+      </div>
+      <span [class]="canEditContactInfo ? 'editable-badge' : 'readonly-badge'" [title]="canEditContactInfo ? 'Editable operational fields' : 'Requires Store Settings permission or Merchant Owner role'">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+        @if (canEditContactInfo) {
+        Editable Fields
+        } @else {
+        Read-Only
+        }
+      </span>
+    </div>
+
+    @if (!canEditContactInfo) {
+    <div class="permission-notice" style="margin-top: 14px; margin-bottom: 12px; padding: 10px 14px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #b45309;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </svg>
+      <span>Contact details can only be modified by team members with the <strong>Store Settings</strong> (<code>merchant.settings.manage</code>) permission or the <strong>Merchant Owner</strong>.</span>
+    </div>
+    }
+    <div class="form-grid">
+      <label class="field">
+        <span>Trade Name / Brand <strong class="req">*</strong></span>
+        <input type="text" name="tradeName" [(ngModel)]="tradeName" [disabled]="!canEditContactInfo" required placeholder="e.g. Abyssinia Retail" />
+      </label>
+
+      <label class="field">
+        <span>Website</span>
+        <input type="url" name="website" [(ngModel)]="website" [disabled]="!canEditContactInfo" placeholder="https://www.business.et" />
+      </label>
+
+      <label class="field">
+        <span>Support Email</span>
+        <input type="email" name="supportEmail" [(ngModel)]="supportEmail" [disabled]="!canEditContactInfo" placeholder="contact@business.et" />
+      </label>
+
+      <label class="field">
+        <span>Support Phone</span>
+        <input type="tel" name="supportPhone" [(ngModel)]="supportPhone" [disabled]="!canEditContactInfo" placeholder="+251 9XX XXX XXXX" />
+      </label>
+
+      <label class="field">
+        <span>Physical Office Address</span>
+        <input type="text" name="physicalAddress" [(ngModel)]="physicalAddress" [disabled]="!canEditContactInfo"
+          placeholder="Street, Woreda, City, Ethiopia" />
+      </label>
+    </div>
+
+    @if (contactInfoSuccess) {
+    <div class="alert alert-success" style="margin-top: 16px; margin-bottom: 4px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+      <span>{{ contactInfoSuccess }}</span>
+    </div>
+    }
+    @if (canEditContactInfo) {
+    <div class="action-bar" style="margin-top:20px;">
+      <button class="btn btn-gold" type="submit" [disabled]="savingContactInfo">
+        @if (savingContactInfo) {
+        <span>Saving Changes...</span>
+        } @else {
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span>Save Contact Details</span>
+        }
+      </button>
+    </div>
+    }
+  </form>
+</div>
+} @else {
+<!-- Draft Mode: Initial Application Form -->
+<form (ngSubmit)="saveBusinessInfo()" class="panel form-panel">
+  <div class="form-grid">
+    <label class="field">
+      <span>Legal Entity Structure <strong class="req">*</strong></span>
+      <select class="form-select" name="legalEntityType" [(ngModel)]="legalEntityType" required>
+        @for (type of legalEntityTypes; track type.value) {
+        <option [ngValue]="type.value">{{ type.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Business Sector</span>
+      <select class="form-select" name="businessSector" [(ngModel)]="businessSector">
+        @for (sector of businessSectors; track sector) {
+        <option [value]="sector">{{ sector }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Registered Legal Name <strong class="req">*</strong></span>
+      <input type="text" name="legalName" [(ngModel)]="legalName" (input)="onLegalNameChange()" required
+        [class.input-error]="submittedAttempted && !legalName.trim()" placeholder="e.g. Abyssinia Trading PLC" />
+      @if (submittedAttempted && !legalName.trim()) {
+      <span class="field-error">Registered legal entity name is required</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Trade Name / Brand <strong class="req">*</strong></span>
+      <input type="text" name="tradeName" [(ngModel)]="tradeName" required
+        [class.input-error]="submittedAttempted && !tradeName.trim()" placeholder="e.g. Abyssinia Retail" />
+      @if (submittedAttempted && !tradeName.trim()) {
+      <span class="field-error">Trade / brand name is required</span>
+      }
+    </label>
+
+    <label class="field" [class.field-invalid]="!isTinValid()">
+      <span>Tax Identification Number (TIN)</span>
+      <input type="text" name="tin" [(ngModel)]="tin" maxlength="10" inputmode="numeric"
+        placeholder="10-digit TIN (e.g. 0012345678)" />
+      @if (!isTinValid()) {
+      <span class="field-error">TIN must be exactly 10 digits</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Commercial Registration / License No.</span>
+      <input type="text" name="registrationNumber" [(ngModel)]="registrationNumber" placeholder="e.g. AA/10293/2016" />
+    </label>
+
+    <label class="field">
+      <span>Support Email</span>
+      <input type="email" name="supportEmail" [(ngModel)]="supportEmail"
+        [class.input-error]="submittedAttempted && !isSupportEmailValid()" placeholder="contact@business.et" />
+      @if (submittedAttempted && !isSupportEmailValid()) {
+      <span class="field-error">Please enter a valid email address</span>
+      }
+    </label>
+
+    <label class="field">
+      <span>Support Phone</span>
+      <input type="tel" name="supportPhone" [(ngModel)]="supportPhone" placeholder="+251 9XX XXX XXXX" />
+    </label>
+
+    <label class="field">
+      <span>Physical Office Address</span>
+      <input type="text" name="physicalAddress" [(ngModel)]="physicalAddress"
+        placeholder="Street, Woreda, City, Ethiopia" />
+    </label>
+
+    <label class="field">
+      <span>Website (Optional)</span>
+      <input type="url" name="website" [(ngModel)]="website" placeholder="https://www.business.et" />
+    </label>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-outline" type="button" (click)="saveBusinessInfo()" [disabled]="savingBusinessInfo">
+      {{ savingBusinessInfo ? 'Saving...' : 'Save Draft' }}
+    </button>
+
+    <button class="btn btn-gold" type="button" (click)="saveAndProceedToKyc()" [disabled]="savingBusinessInfo">
+      Save &amp; Continue to KYC ->
+    </button>
+  </div>
+</form>
+}
+}
+
+<!-- ========================================== -->
+<!-- ========================================== -->
+<!-- TAB 2: KYC DOCUMENTS                       -->
+<!-- ========================================== -->
+@if (activeTab === 'kyc') {
+<div class="panel kyc-panel">
+  @if (checklistRefreshError) {
+  <div class="alert alert-error" role="alert">{{ checklistRefreshError }}</div>
+  }
+  <!-- Clean Minimal Header -->
+  <div class="kyc-header">
+    <div class="kyc-header-info">
+      <h3>KYC Verification Documents</h3>
+    </div>
+
+    <div class="kyc-header-progress">
+      <div class="progress-stats">
+        <strong>{{ checklist?.uploadedCount || 0 }} of {{ checklist?.totalRequired || checklist?.requirements?.length ||
+          0 }}</strong>
+        <span>Uploaded ({{ progressPercentage }}%)</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progressPercentage" [class.done]="progressPercentage === 100"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remediation Banner (Only if compliance rejected a document) -->
+  @if (hasRejectedDocuments) {
+  <div class="kyc-alert kyc-alert-error">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+    <span><strong>Action Needed:</strong> One or more documents were rejected by compliance. Please review the notes
+      below and re-upload clear replacements.</span>
+  </div>
+  }
+
+  <!-- Clean, Simple Table -->
+  <div class="table-wrap">
+    <table class="documents-table">
+      <thead>
+        <tr>
+          <th style="min-width: 240px;">REQUIRED DOCUMENT</th>
+          <th style="min-width: 220px;">ATTACHED FILE</th>
+          <th style="min-width: 160px;">STATUS</th>
+          <th style="min-width: 140px; text-align: right;">ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (req of checklist?.requirements; track req.documentType) {
+        <tr [class.row-rejected]="req.existingDocument?.status === 'Rejected'">
+          <td>
+            <div class="doc-cell">
+              <div class="doc-title-row">
+                <span class="doc-title">{{ req.title }}</span>
+                @if (req.isMandatory) {
+                <span class="badge-req">REQUIRED</span>
+                } @else {
+                <span class="badge-opt">OPTIONAL</span>
+                }
+              </div>
+              @if (req.description) {
+              <div class="doc-desc">{{ req.description }}</div>
+              }
+              <div class="doc-format-info">
+                <span class="format-tag">Expected format: {{ formatExtensions(req.allowedExtensions) }}</span>
+                @if (req.maxFileSizeBytes) {
+                <span class="size-tag">Max: {{ formatFileSize(req.maxFileSizeBytes) }}</span>
+                }
+              </div>
+            </div>
+          </td>
+          <td>
+            @if (req.existingDocument) {
+            <div class="file-info">
+              <span class="file-name" [title]="req.existingDocument.fileName">{{ req.existingDocument.fileName }}</span>
+              <span class="file-meta">{{ formatFileSize(req.existingDocument.fileSizeBytes) }}</span>
+            </div>
+            } @else {
+            <span class="muted-text">Not uploaded</span>
+            }
+          </td>
+          <td>
+            @if (!req.existingDocument) {
+            <span class="status-pill status-pending-upload">
+              <span class="dot"></span> PENDING UPLOAD
+            </span>
+            } @else if (req.existingDocument.status === 'Verified') {
+            <span class="status-pill status-verified">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              VERIFIED
+            </span>
+            } @else if (req.existingDocument.status === 'Rejected') {
+            <span class="status-pill status-rejected">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              REJECTED
+            </span>
+            @if (req.existingDocument.remark) {
+            <div class="rejection-note" [title]="req.existingDocument.remark">
+              {{ req.existingDocument.remark }}
+            </div>
+            }
+            } @else {
+            <span class="status-pill status-review">
+              <span class="dot pulse"></span> UNDER REVIEW
+            </span>
+            }
+          </td>
+          <td style="text-align: right;">
+            <div class="actions-cell">
+              @if (req.existingDocument) {
+              <button type="button" class="btn-sm btn-outline" (click)="viewDocument(req.existingDocument)"
+                title="Preview Document">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>View</span>
+              </button>
+
+              @if (req.existingDocument.status === 'Rejected') {
+              <button type="button" class="btn-sm btn-gold" (click)="reuploadDocument(req.documentType)">
+                Re-upload
+              </button>
+              } @else if (!isSubmittedOrApproved) {
+              <button type="button" class="btn-sm btn-outline" (click)="openUploadModal(req.documentType)"
+                title="Replace Document">
+                Replace
+              </button>
+              <button type="button" class="btn-icon-del" (click)="requestDeleteDocument(req.existingDocument)"
+                title="Delete Document">
+                ...
+              </button>
+              }
+              } @else {
+              @if (!isSubmittedOrApproved || hasRejectedDocuments) {
+              <button type="button" class="btn-sm btn-gold" (click)="openUploadModal(req.documentType)">
+                Upload
+              </button>
+              } @else {
+              <span class="locked-text">Locked</span>
+              }
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Simple, Clean Bottom Action Bar -->
+  @if (status === 'Draft' || status === 'Remediation' || status === 'Rejected') {
+  <div class="kyc-footer">
+    <div class="kyc-footer-note">
+      @if (progressPercentage === 100) {
+      <span class="text-success">... All required documents are attached. You can submit your application.</span>
+      } @else {
+      <span>{{ missingCount }} required document(s) remaining before submission.</span>
+      }
+    </div>
+    <button class="btn btn-gold" type="button" (click)="applyForVerification()" [disabled]="submittingApplication">
+      {{ submittingApplication ? 'Submitting...' : (status === 'Rejected' ? 'Re-submit Application' : 'Submit
+      Application') }}
+    </button>
+  </div>
+  }
+</div>
+}
+
+<!-- ========================================== -->
+<!-- TAB 3: VERIFICATION STATUS                 -->
+<!-- ========================================== -->
+@if (activeTab === 'status') {
+<div class="panel status-panel">
+  <div class="status-header">
+    <div>
+      <div class="status-label">Application Status</div>
+      <div class="status-title">
+        <span class="status-pill" [attr.data-status]="status">{{ status }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-details">
+    <div class="detail-row">
+      <span>Verification Progress</span>
+      <strong>{{ progressPercentage }}% Completed</strong>
+    </div>
+    <div class="detail-row">
+      <span>Documents Uploaded</span>
+      <strong>{{ checklist?.uploadedCount || 0 }} of {{ checklist?.totalRequired || checklist?.requirements?.length || 3
+        }} Required</strong>
+    </div>
+    <div class="detail-row">
+      <span>Entity Name</span>
+      <strong>{{ legalName || '-' }}</strong>
+    </div>
+    @if (organizationName) {
+    <div class="detail-row">
+      <span>Organization</span>
+      <strong>{{ organizationName }}</strong>
+    </div>
+    }
+    <div class="detail-row">
+      <span>Estimated Review Time</span>
+      <strong>1 - 2 Business Days</strong>
+    </div>
+  </div>
+
+  @if (status === 'Draft') {
+  <div class="status-message warn">
+    Complete your business details and upload all required documents to submit for approval.
+  </div>
+  } @else if (status === 'Submitted' || status === 'UnderReview') {
+  <div class="status-message info">
+    Your application has been submitted and is currently being verified by compliance officers.
+  </div>
+  } @else if (status === 'Remediation') {
+  <div class="status-message warn">
+    <strong>Action Needed:</strong> One or more documents were flagged for remediation during compliance review.
+    <div style="margin-top: 10px;">
+      <button class="btn-sm btn-gold" type="button" (click)="setTab('kyc')">
+        Go to KYC Documents &amp; Replace ->
+      </button>
+    </div>
+  </div>
+  } @else if (status === 'Approved' || status === 'Active') {
+  <div class="status-message success">
+    Your merchant account is approved and active for live payment processing.
+  </div>
+  } @else if (status === 'Rejected') {
+  <div class="status-message alert-error"
+    style="border-radius: var(--radius-md); padding: 18px 20px; margin-top: 14px; border: 1.5px solid #fca5a5; background: #fff5f5;">
+    <div style="display:flex;align-items:flex-start;gap:12px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2"
+        style="flex-shrink:0;margin-top:2px;">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="15" y1="9" x2="9" y2="15" />
+        <line x1="9" y1="9" x2="15" y2="15" />
+      </svg>
+      <div style="flex:1;">
+        <strong style="font-size:0.95rem;color:#991b1b;">Application Rejected</strong>
+        <p style="margin: 6px 0 14px 0; font-size: 0.875rem; color:#7f1d1d; line-height: 1.45;">
+          Your onboarding application was not approved by compliance. You can update your business details, upload
+          replacement documents, and re-submit your application for re-approval.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-sm btn-gold" type="button" (click)="reapplyForVerification()"
+            [disabled]="submittingApplication">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+            </svg>
+            <span>{{ submittingApplication ? 'Submitting...' : 'Re-submit for Approval' }}</span>
+          </button>
+          <button class="btn btn-sm btn-outline" type="button" (click)="setTab('kyc')">
+            Review KYC Documents ->
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+}
+
+<!-- ========================================== -->
+<!-- ========================================== -->
+<!-- TAB 4: SETTLEMENT BANK ACCOUNT (NATIVE)     -->
+<!-- ========================================== -->
+@if (activeTab === 'settlement') {
+<div class="panel form-panel">
+  <!-- MODE 1: Profile Overview Mode (When Account Exists and not editing) -->
+  @if (settlementAccount && !isSettlementEditing) {
+  <div class="section-header">
+    <div class="section-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        style="color:var(--xpay-dark-blue)">
+        <rect width="20" height="14" x="2" y="5" rx="2" />
+        <line x1="2" x2="22" y1="10" y2="10" />
+      </svg>
+      <h4>Active Settlement Bank Account</h4>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="status-pill" [attr.data-status]="settlementAccount.status">
+        {{ settlementAccount.status === 'PendingVerification' ? 'Pending Hold' : settlementAccount.status }}
+      </span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="startSettlementEditing()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+        Change Details
+      </button>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <label class="field field-locked">
+      <span>Commercial Bank</span>
+      <input type="text" [disabled]="true" [value]="getSettlementProviderDisplayName(settlementAccount.providerCode) || settlementAccount.providerName || settlementAccount.bankName || settlementAccount.providerCode" readonly />
+    </label>
+
+    <label class="field field-locked">
+      <span>Bank Account Number</span>
+      <div style="position:relative;display:flex;align-items:center;">
+        <input type="text" [disabled]="true" [value]="maskedSettlementAccountNumber" readonly
+          style="padding-right:72px;font-family:'JetBrains Mono',Consolas,monospace;" />
+        <button type="button" class="btn-toggle-mask" (click)="toggleShowSettlementAccountNumber()"
+          style="position:absolute;right:8px;">
+          {{ showSettlementAccountNumber ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+    </label>
+
+    <label class="field field-locked">
+      <span>Registered Account Holder Name</span>
+      <input type="text" [disabled]="true" [value]="settlementAccount.accountHolderName" readonly />
+    </label>
+
+    <label class="field field-locked">
+      <span>Settlement Currency &amp; Schedule</span>
+      <input type="text" [disabled]="true"
+        [value]="(settlementAccount.currency || 'ETB') + ' - Automated Daily Disbursement (02:00 UTC)'" readonly />
+    </label>
+  </div>
+  }
+
+  <!-- MODE 2: Edit or Configure Form -->
+  @if (!settlementAccount && !canManageSettlementAccount) {
+  <div class="permission-notice" style="margin: 16px 0; padding: 14px 18px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: #b45309;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+    <span>No settlement bank account has been linked yet. Only team members with the <strong>Bank Accounts</strong> (<code>merchant.settlement_account.manage</code>) permission or the <strong>Merchant Owner</strong> can configure disbursement accounts.</span>
+  </div>
+  } @else if (!settlementAccount || isSettlementEditing) {
+  <div class="section-header">
+    <div class="section-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        style="color:var(--xpay-dark-blue)">
+        <rect width="20" height="14" x="2" y="5" rx="2" />
+        <line x1="2" x2="22" y1="10" y2="10" />
+      </svg>
+      <h4>{{ settlementAccount ? 'Update Settlement Bank Details' : 'Configure Settlement Bank Account' }}</h4>
+    </div>
+    @if (settlementAccount) {
+    <span class="editable-badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </svg>
+      Editable Mode
+    </span>
+    }
+  </div>
+
+  <form (ngSubmit)="saveSettlementAccount()">
+    <div class="form-grid">
+      <!-- Commercial Bank Selection -->
+      <label class="field full">
+        <span>Commercial Bank <strong class="req">*</strong></span>
+        @if (loadingSettlementProviders) {
+        <div style="font-size: 0.85rem; color: var(--xpay-text-soft); padding: 8px 0; display: flex; align-items: center; gap: 6px;">
+          <span>Loading available banks…</span>
+        </div>
+        } @else {
+        <select [ngModel]="selectedSettlementProviderCode"
+          (ngModelChange)="onSettlementBankSelect($event)" name="settlementBankSelect"
+          [class.input-error]="settlementBankError">
+          <option value="" disabled>-- Select a Commercial Bank --</option>
+          @for (provider of activeSettlementProviders; track provider.providerCode) {
+          <option [value]="provider.providerCode">{{ provider.displayName }} ({{ provider.providerCode }})</option>
+          }
+        </select>
+        }
+        @if (settlementBankError) {
+        <div class="field-error">{{ settlementBankError }}</div>
+        }
+      </label>
+
+      <!-- Account Number -->
+      <label class="field">
+        <span>Bank Account Number <strong class="req">*</strong></span>
+        <input type="text" name="settlementAccountNumber" [(ngModel)]="settlementAccountNumber"
+          (input)="onSettlementAccountNumberInput($event)" (blur)="onSettlementAccountNumberBlur()" required
+          placeholder="e.g. 1000 1234 5678" autocomplete="off" [class.input-error]="settlementAccountNumberError" />
+        <div class="lock-footnote" style="margin-top:4px;padding:0;background:none;border:none;font-size:0.75rem;">
+          Only numeric digits and spaces are permitted (4 to 34 characters).
+        </div>
+        @if (settlementAccountNumberError) {
+        <div class="field-error">{{ settlementAccountNumberError }}</div>
+        }
+      </label>
+
+      <!-- Account Holder Name -->
+      <label class="field">
+        <span>Registered Account Holder Name <strong class="req">*</strong></span>
+        <input type="text" name="settlementAccountHolderName" [(ngModel)]="settlementAccountHolderName"
+          (input)="onSettlementAccountHolderInput($event)" (blur)="onSettlementAccountHolderBlur()" required
+          placeholder="e.g. ABC Trading PLC" [class.input-error]="settlementAccountHolderError" />
+        <div class="lock-footnote" style="margin-top:4px;padding:0;background:none;border:none;font-size:0.75rem;">
+          Must match legal corporate bank registration (letters and characters only, no numbers).
+        </div>
+        @if (settlementAccountHolderError) {
+        <div class="field-error">{{ settlementAccountHolderError }}</div>
+        }
+      </label>
+    </div>
+
+    <div class="action-bar" style="margin-top: 24px;">
+      @if (settlementAccount) {
+      <button class="btn btn-outline" type="button" (click)="cancelSettlementEditing()" [disabled]="savingSettlement">
+        Cancel
+      </button>
+      }
+      <button class="btn btn-gold" type="submit" [disabled]="savingSettlement">
+        @if (savingSettlement) {
+        <span>Saving Account...</span>
+        } @else {
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span>{{ settlementAccount ? 'Save Changes' : 'Save Settlement Account' }}</span>
+        }
+      </button>
+    </div>
+  </form>
+  }
+</div>
+}
+
+<!-- TAB 5: CHANGE HISTORY & AUDIT TRAIL        -->
+<!-- ========================================== -->
+@if (activeTab === 'history') {
+<div class="panel">
+  <div class="history-head">
+    <div>
+      <h3>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          style="color:var(--xpay-dark-blue)">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        Account Change History
+      </h3>
+    </div>
+    <button class="btn btn-outline btn-sm" type="button" (click)="loadAuditLogs()" [disabled]="loadingAuditLogs">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        [class.spin]="loadingAuditLogs">
+        <polyline points="23 4 23 10 17 10" />
+        <polyline points="1 20 1 14 7 14" />
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+      </svg>
+      Refresh History
+    </button>
+  </div>
+
+  @if (loadingAuditLogs && auditLogs.length === 0) {
+  <div class="loading-state">
+    <div class="spinner"></div>
+    <span>Retrieving audit history...</span>
+  </div>
+  } @else if (auditLogsError) {
+  <div class="alert alert-error" style="margin-top:16px;">
+    <span>{{ auditLogsError }}</span>
+  </div>
+  } @else if (auditLogs.length === 0) {
+  <div class="empty-state">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+    <h4>No Changes Recorded Yet</h4>
+    <p>Changes to Business Information, KYC documents, verification status, or settlement account will appear here.</p>
+  </div>
+  } @else {
+  <div class="table-wrap">
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th style="min-width: 180px;">EVENT / ACTION</th>
+          <th style="min-width: 130px;">FIELD</th>
+          <th style="min-width: 320px;">CHANGE DETAILS</th>
+          <th style="min-width: 160px; text-align: right;">DATE &amp; TIME</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (log of auditLogs; track log.id) {
+        <tr>
+          <td>
+            <div class="action-cell">
+              <span class="action-badge" [attr.data-cat]="getActionCategory(log.actionType)">
+                {{ formatActionType(log.actionType) }}
+              </span>
+            </div>
+          </td>
+          <td>
+            <span class="field-pill">{{ log.fieldName || 'Account' }}</span>
+          </td>
+          <td>
+            <div class="detail-cell">
+              @if (log.oldValue || log.newValue) {
+              <div class="diff-inline">
+                <span class="diff-chip old" [title]="log.oldValue || '-'">{{ log.oldValue || '-' }}</span>
+                <span class="diff-arrow">-></span>
+                <span class="diff-chip new" [title]="log.newValue || '-'">{{ log.newValue || '-' }}</span>
+              </div>
+              }
+              @if (log.reason) {
+              <div class="log-note" [title]="log.reason">{{ log.reason }}</div>
+              }
+            </div>
+          </td>
+          <td style="text-align: right;">
+            <div class="time-cell">
+              <span class="date">{{ log.createdAtUtc | date:'mediumDate' }}</span>
+              <span class="time">{{ log.createdAtUtc | date:'mediumTime' }}</span>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="history-pagination" aria-label="Account history pages">
+    <span>Showing {{ auditLogRangeStart }}-{{ auditLogRangeEnd }} of {{ auditLogTotalCount }}</span>
+    <div class="history-pagination-controls">
+      <button class="history-page-arrow" type="button" (click)="goToAuditPage(1)"
+        aria-label="First page" [disabled]="loadingAuditLogs || auditLogPage <= 1">
+        &laquo;
+      </button>
+      <button class="history-page-arrow" type="button" (click)="previousAuditPage()"
+        aria-label="Previous page" [disabled]="loadingAuditLogs || auditLogPage <= 1">
+        &lsaquo;
+      </button>
+      @for (page of auditLogPageNumbers; track page) {
+      <button class="history-page-number" type="button" (click)="goToAuditPage(page)"
+        [class.active]="page === auditLogPage" [attr.aria-current]="page === auditLogPage ? 'page' : null"
+        [disabled]="loadingAuditLogs || page === auditLogPage">
+        {{ page }}
+      </button>
+      }
+      <button class="history-page-arrow" type="button" (click)="nextAuditPage()"
+        aria-label="Next page" [disabled]="loadingAuditLogs || auditLogPage >= auditLogTotalPages">
+        &rsaquo;
+      </button>
+      <button class="history-page-arrow" type="button" (click)="goToAuditPage(auditLogTotalPages)"
+        aria-label="Last page" [disabled]="loadingAuditLogs || auditLogPage >= auditLogTotalPages">
+        &raquo;
+      </button>
+    </div>
+  </div>
+  }
+</div>
+}
+
+<!-- Upload Document Modal -->
+@if (showUploadModal) {
+<div class="modal-backdrop" (click)="closeUploadModal()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <h3>Upload Document</h3>
+      <button class="btn-close" type="button" (click)="closeUploadModal()" aria-label="Close">...</button>
+    </header>
+
+    <div class="modal-body">
+      @if (uploadError) {
+      <div class="alert alert-error">{{ uploadError }}</div>
+      }
+
+      <div class="form-group">
+        <label class="modal-label">Document</label>
+        <div class="selected-doc-display">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span>{{ selectedDocTitle }}</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="modal-label">Expected File Format: <strong class="format-highlight">{{ formattedAllowedExtensions }}</strong></label>
+        <div class="dropzone" (dragover)="onDragOver($event)" (drop)="onFileDropped($event)"
+          (click)="fileInput.click()">
+          <input #fileInput type="file" style="display:none" [accept]="currentAcceptAttribute"
+            (change)="onFileSelected($event)">
+          <p>Click to browse or drag file here</p>
+          <span class="sub">Accepted formats: <strong>{{ formattedAllowedExtensions }}</strong> &bull; Max size {{ formatFileSize(currentMaxFileSizeBytes) }}</span>
+        </div>
+
+        @if (selectedFile) {
+        <div class="selected-file">
+          <span>{{ selectedFile.name }} ({{ formatFileSize(selectedFile.size) }})</span>
+          <button class="btn-remove" type="button" (click)="selectedFile = null">Remove</button>
+        </div>
+        }
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn btn-outline" type="button" (click)="closeUploadModal()" [disabled]="uploading">Cancel</button>
+      <button class="btn btn-gold" type="button" (click)="submitUpload()" [disabled]="uploading || !selectedFile">
+        {{ uploading ? 'Uploading...' : 'Upload File' }}
+      </button>
+    </footer>
+  </div>
+</div>
+}
+
+<!-- Validation Incomplete Requirements Modal -->
+@if (showValidationModal) {
+<div class="modal-backdrop" (click)="closeValidationModal()">
+  <div class="modal-dialog modal-md" (click)="$event.stopPropagation()">
+    <header class="modal-header modal-header-warn">
+      <div class="modal-title-with-icon">
+        <div class="warn-icon-bubble">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <div>
+          <h3>Incomplete Application Requirements</h3>
+          <p class="modal-subhead">Please resolve {{ validationErrors.length }} required item(s) before submitting for
+            compliance review.</p>
+        </div>
+      </div>
+      <button class="btn-close" type="button" (click)="closeValidationModal()" aria-label="Close">...</button>
+    </header>
+
+    <div class="modal-body">
+      <div class="validation-checklist">
+        @for (err of validationErrors; track err.title) {
+        <div class="validation-item">
+          <div class="item-status-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc3545" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          </div>
+          <div class="item-content">
+            <div class="item-title">{{ err.title }}</div>
+            <div class="item-desc">{{ err.description }}</div>
+          </div>
+          @if (err.actionText) {
+          <button class="btn-sm btn-outline-primary" type="button" (click)="handleValidationErrorAction(err)">
+            {{ err.actionText }} ->
+          </button>
+          }
+        </div>
+        }
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn btn-primary" type="button" (click)="closeValidationModal()">
+        Got it, Review Checklist
+      </button>
+    </footer>
+  </div>
+</div>
+}
+
+<!-- Confirm Submission Modal -->
+@if (showConfirmSubmitModal) {
+<div class="modal-backdrop" (click)="closeConfirmSubmitModal()">
+  <div class="modal-dialog modal-md" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div class="modal-title-with-icon">
+        <div class="success-icon-bubble">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        </div>
+        <div>
+          <h3>Submit for Compliance Review</h3>
+          <p class="modal-subhead">Verify your application summary before final submission.</p>
+        </div>
+      </div>
+      <button class="btn-close" type="button" (click)="closeConfirmSubmitModal()" aria-label="Close">...</button>
+    </header>
+
+    <div class="modal-body">
+      <div class="confirm-notice">
+        Once submitted, your merchant information and uploaded regulatory documents will be locked and reviewed by the
+        compliance department.
+      </div>
+
+      <div class="confirm-summary">
+        <div class="confirm-row">
+          <span class="label">Legal Entity Name</span>
+          <span class="val">{{ legalName }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="label">Trade / Brand Name</span>
+          <span class="val">{{ tradeName }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="label">Entity Type</span>
+          <span class="val">{{ getLegalEntityTypeLabel(legalEntityType) }}</span>
+        </div>
+        @if (tin.trim()) {
+        <div class="confirm-row">
+          <span class="label">TIN Number</span>
+          <span class="val">{{ tin }}</span>
+        </div>
+        }
+        <div class="confirm-section-title">
+          <span>Attached Documents ({{ checklist?.uploadedCount || 0 }} of {{ checklist?.totalRequired ||
+            checklist?.requirements?.length || 3 }} Required)</span>
+          <span class="badge-done">Ready</span>
+        </div>
+        <div class="confirm-docs-list">
+          @for (doc of getAttachedDocuments(); track doc.title) {
+          <div class="confirm-doc-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#127953" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span class="doc-item-title">{{ doc.title }}:</span>
+            <span class="doc-item-name">{{ doc.fileName }}</span>
+            <span class="doc-item-size">({{ doc.size }})</span>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn btn-outline" type="button" (click)="closeConfirmSubmitModal()"
+        [disabled]="submittingApplication">
+        Cancel
+      </button>
+      <button class="btn btn-gold" type="button" (click)="confirmSubmitApplication()"
+        [disabled]="submittingApplication">
+        {{ submittingApplication ? 'Submitting...' : 'Confirm & Submit Application' }}
+      </button>
+    </footer>
+  </div>
+</div>
+}
+
+<!-- Delete Document Confirmation Modal -->
+@if (showDeleteConfirmModal) {
+<div class="modal-backdrop" (click)="cancelDeleteDocument()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div class="modal-title-with-icon">
+        <div class="danger-icon-bubble">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+        </div>
+        <div>
+          <h3>Remove Document</h3>
+          <p class="modal-subhead">Remove attached file from your account application.</p>
+        </div>
+      </div>
+      <button class="btn-close" type="button" (click)="cancelDeleteDocument()" aria-label="Close">...</button>
+    </header>
+
+    <div class="modal-body">
+      <p style="margin:0;font-size:0.92rem;color:var(--xpay-navy);">
+        Are you sure you want to remove <strong>{{ documentToDelete?.documentTitle }}</strong>?
+      </p>
+      @if (documentToDelete?.fileName) {
+      <div class="selected-file" style="margin-top:4px;">
+        <span>{{ documentToDelete?.fileName }} ({{ formatFileSize(documentToDelete?.fileSizeBytes || 0) }})</span>
+      </div>
+      }
+      <div class="confirm-notice" style="margin-top:10px;background:#fff5f5;border-color:#fed7d7;color:#9b2c2c;">
+        This document is mandatory for account verification. You will need to upload a replacement before submitting for
+        review.
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn btn-outline" type="button" (click)="cancelDeleteDocument()">Cancel</button>
+      <button class="btn btn-danger" type="button" (click)="confirmDeleteDocument()">Remove Document</button>
+    </footer>
+  </div>
+</div>
+}
+
+<!-- Document Viewer / Preview Modal -->
+@if (showPreviewModal) {
+<div class="modal-backdrop" (click)="closePreviewModal()">
+  <div class="modal-dialog modal-preview" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div class="modal-title-with-icon">
+        <div class="preview-icon-bubble">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+            <polyline points="10 9 9 9 8 9" />
+          </svg>
+        </div>
+        <div>
+          <h3>{{ previewDoc?.documentTitle || 'Document Preview' }}</h3>
+          <p class="modal-subhead">{{ previewDoc?.fileName }} @if (previewDoc?.fileSizeBytes) { ... {{
+            formatFileSize(previewDoc?.fileSizeBytes || 0) }} }</p>
+        </div>
+      </div>
+      <button class="btn-close" type="button" (click)="closePreviewModal()" aria-label="Close">...</button>
+    </header>
+
+    <div class="modal-body preview-modal-body">
+      @if (previewLoading) {
+      <div class="preview-loading-state">
+        <div class="preview-spinner"></div>
+        <p>Loading document securely...</p>
+      </div>
+      } @else if (previewError) {
+      <div class="alert alert-error" style="margin: 20px; width: calc(100% - 40px);">
+        <strong>Unable to load document:</strong> {{ previewError }}
+      </div>
+      } @else if (previewIsImage && previewSafeUrl) {
+      <div class="preview-media-container">
+        <img [src]="previewSafeUrl" alt="Document image" class="preview-image" />
+      </div>
+      } @else if (previewIsPdf && previewSafeUrl) {
+      <div class="preview-media-container preview-pdf-container">
+        <iframe [src]="previewSafeUrl" class="preview-pdf-iframe" title="Document PDF Preview"></iframe>
+      </div>
+      } @else {
+      <div class="preview-fallback-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+        </svg>
+        <p>Direct preview is not available for this file type.</p>
+        <button class="btn btn-outline" type="button" (click)="downloadCurrentPreview()">Download File</button>
+      </div>
+      }
+    </div>
+
+    <footer class="modal-footer preview-modal-footer">
+      @if (!previewLoading && !previewError && previewUrl) {
+      <button class="btn btn-outline" type="button" (click)="openCurrentPreviewInNewTab()"
+        title="Open preview in a separate browser tab">
+        Open in New Tab ...
+      </button>
+      <button class="btn btn-outline" type="button" (click)="downloadCurrentPreview()">
+        Download
+      </button>
+      }
+      <button class="btn btn-gold" type="button" (click)="closePreviewModal()">Close</button>
+    </footer>
+  </div>
+</div>
+}

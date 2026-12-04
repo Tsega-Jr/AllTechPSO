@@ -1,0 +1,562 @@
+﻿<div class="settlement-page">
+  <!-- Page Header -->
+  <div class="page-head">
+    <div>
+      <h1>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)">
+          <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+          <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+          <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
+        </svg>
+        Balance &amp; Settlements
+      </h1>
+    </div>
+
+    <div class="head-actions">
+      <button class="btn btn-outline" type="button" (click)="loadBalanceData()" [disabled]="isLoadingBalances()"
+        title="Refresh balance from ledger">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          [class.spin]="isLoadingBalances()">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+          <path d="M16 21h5v-5" />
+        </svg>
+        Refresh
+      </button>
+
+
+      @if (canRequestPayout()) {
+      <button class="btn btn-gold" type="button" (click)="openPayoutModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m12 19-7-7 7-7" />
+          <path d="M19 12H5" />
+        </svg>
+        Request Payout
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- 4 Balanced KPI Metric Cards -->
+  <div class="balance-stat-grid">
+    <!-- Card 1: Available Balance -->
+    <div class="balance-card highlight">
+      <div class="card-top">
+        <span class="card-label">Available for Payout</span>
+        <div class="card-icon" style="color:var(--xpay-orange-gold);background:rgba(0, 159, 181, 0.15)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        </div>
+      </div>
+      <div class="card-amount">
+        @if (isLoadingBalances()) {
+        <div class="skeleton-val"></div>
+        } @else {
+        ETB {{ balances().available | number:'1.2-2' }}
+        }
+      </div>
+      <div class="card-footer">
+        <span>Ready</span>
+        @if (canRequestPayout()) { <span class="card-link" (click)="openPayoutModal()">Withdraw &rarr;</span> }
+      </div>
+    </div>
+
+    <!-- Card 2: Pending Clearance -->
+    <div class="balance-card pending">
+      <div class="card-top">
+        <span class="card-label">Pending Clearance</span>
+        <div class="card-icon" style="color:var(--xpay-dark-blue);background:rgba(21, 122, 178, 0.12)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+      </div>
+      <div class="card-amount">
+        @if (isLoadingBalances()) {
+        <div class="skeleton-val"></div>
+        } @else {
+        ETB {{ balances().pending | number:'1.2-2' }}
+        }
+      </div>
+      <div class="card-footer">
+        <span>Escrow</span>
+        <span class="card-badge" style="background:#eef6fc;color:var(--xpay-dark-blue)">Clearing</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Upcoming Automated Payout -->
+    <div class="balance-card">
+      <div class="card-top">
+        <span class="card-label">Next Automated Payout</span>
+        <div class="card-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="20" height="14" x="2" y="5" rx="2" />
+            <line x1="2" x2="22" y1="10" y2="10" />
+          </svg>
+        </div>
+      </div>
+      <div class="card-amount">
+        @if (isLoadingBalances()) {
+        <div class="skeleton-val"></div>
+        } @else {
+        ETB {{ balances().upcomingPayout | number:'1.2-2' }}
+        }
+      </div>
+      <div class="card-footer">
+        <span>Daily</span>
+        <span class="card-badge">Scheduled</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Settled This Month -->
+    <div class="balance-card success">
+      <div class="card-top">
+        <span class="card-label">Settled (This Month)</span>
+        <div class="card-icon" style="color:#128a5e;background:rgba(29, 155, 110, 0.12)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+      </div>
+      <div class="card-amount">
+        @if (isLoadingBalances()) {
+        <div class="skeleton-val"></div>
+        } @else {
+        ETB {{ balances().totalSettledMtd | number:'1.2-2' }}
+        }
+      </div>
+      <div class="card-footer">
+        <span>Completed</span>
+        <span class="card-badge">Reconciled</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payout Destination Account Banner (Compact & Clean) -->
+  @if (loadingAccount() || (isLoadingBalances() && !account())) {
+  <div class="account-banner compact loading-skeleton">
+    <div class="banner-left">
+      <div class="bank-avatar-sm skeleton-box" style="background:#eaf1f7"></div>
+      <div class="skeleton-line" style="width:240px;height:14px;background:#eef4f9;border-radius:4px"></div>
+    </div>
+    <div class="banner-actions">
+      <div class="skeleton-line" style="width:76px;height:28px;background:#eef4f9;border-radius:var(--radius-sm)"></div>
+    </div>
+  </div>
+  } @else {
+  <div class="account-banner compact" [class.unconfigured]="!account()">
+    <div class="banner-left">
+      <div class="bank-avatar-sm" [class.warning]="!account() || isAccountPending">
+        @if (account()) {
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18" />
+          <path d="M3 10h18" />
+          <path d="M5 6l7-3 7 3" />
+          <path d="M4 10v11" />
+          <path d="M20 10v11" />
+          <path d="M8 14v4" />
+          <path d="M12 14v4" />
+          <path d="M16 14v4" />
+        </svg>
+        } @else {
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        }
+      </div>
+
+      <div class="banner-compact-content">
+        @if (account()) {
+        <div class="account-line">
+          <span class="account-name">{{ account()?.providerName || account()?.bankName || account()?.providerCode }} &middot; {{ account()?.accountNumber }}</span>
+          <span class="account-holder">({{ account()?.accountHolderName }})</span>
+          <span class="status-pill-compact" [attr.data-status]="accountStatusDisplay.statusAttr">
+            {{ accountStatusDisplay.text }}
+          </span>
+        </div>
+        } @else {
+        <div class="account-line">
+          <span class="account-name text-muted">No settlement account configured</span>
+        </div>
+        }
+      </div>
+    </div>
+
+    <div class="banner-actions">
+      @if (account()) {
+      <a routerLink="/account" [queryParams]="{ tab: 'settlement' }" class="btn btn-outline btn-compact">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+        Manage
+      </a>
+      } @else {
+      <a routerLink="/account" [queryParams]="{ tab: 'settlement' }" class="btn btn-primary btn-compact">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        Configure
+      </a>
+      }
+    </div>
+  </div>
+  }
+
+  <!-- Settlement History Panel -->
+  <article class="panel">
+    <header class="panel-head">
+      <h3>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          style="color:var(--xpay-dark-blue)">
+          <line x1="8" x2="21" y1="6" y2="6" />
+          <line x1="8" x2="21" y1="12" y2="12" />
+          <line x1="8" x2="21" y1="18" y2="18" />
+          <line x1="3" x2="3.01" y1="6" y2="6" />
+          <line x1="3" x2="3.01" y1="12" y2="12" />
+          <line x1="3" x2="3.01" y1="18" y2="18" />
+        </svg>
+        Settlement Batches &amp; Reconciliation
+      </h3>
+      <span class="panel-note">{{ filteredBatches().length }} Batches</span>
+    </header>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="history-toolbar">
+      <div class="toolbar-filters">
+        <div class="search-box-custom">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input type="text" placeholder="Search batch ID, bank UTR, date..." [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)" />
+          @if (searchQuery()) {
+          <button class="clear-search-btn" type="button" (click)="clearSearch()" title="Clear search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          }
+        </div>
+
+        <select class="select-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="ALL">All Statuses</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="PENDING">Pending</option>
+          <option value="FAILED">Failed</option>
+        </select>
+      </div>
+
+      <button class="btn btn-gold" type="button" (click)="exportCsv()" style="font-size:0.82rem;padding:7px 14px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        Export CSV
+      </button>
+      <button class="btn btn-outline" type="button" (click)="downloadStatement('pdf')" style="font-size:0.82rem;padding:7px 14px;margin-left:8px">Statement (PDF)</button>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-wrap">
+      <table class="batch-table">
+        <thead>
+          <tr>
+            <th>Batch Reference</th>
+            <th>Settlement Period</th>
+            <th class="num">Txns</th>
+            <th class="num">Gross Volume</th>
+            <th class="num">Fees</th>
+            <th class="num">Net Payout (ETB)</th>
+            <th>Destination Bank</th>
+            <th>Status</th>
+            <th>Disbursed Date</th>
+            <th style="text-align:right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoadingBalances()) {
+          <tr>
+            <td colspan="10" style="padding:36px 20px;text-align:center">
+              <div style="display:flex;align-items:center;justify-content:center;gap:10px;color:var(--xpay-text-soft)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                  class="spin" style="color:var(--xpay-bright-blue)">
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                </svg>
+                <span>Loading live settlement reconciliation batches…</span>
+              </div>
+            </td>
+          </tr>
+          } @else {
+          @for (b of filteredBatches(); track b.batch) {
+          <tr>
+            <td>
+              <button class="batch-ref-btn" type="button" (click)="openBatchDetails(b)"
+                title="Click to view full batch reconciliation">
+                <span>{{ b.batch }}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </td>
+            <td>
+              <span style="font-weight:600;color:var(--xpay-text)">{{ b.period }}</span>
+            </td>
+            <td class="num">
+              <span style="color:var(--xpay-text-soft)">{{ b.transactionsCount }} txns</span>
+            </td>
+            <td class="num" style="color:var(--xpay-text);font-weight:500">
+              ETB {{ b.grossAmount | number:'1.2-2' }}
+            </td>
+            <td class="num fee-cell">
+              -ETB {{ b.feeAmount | number:'1.2-2' }}
+            </td>
+            <td class="num net-cell">
+              ETB {{ b.amount | number:'1.2-2' }}
+            </td>
+            <td>
+              <span class="muted" style="font-size:0.83rem">{{ b.destination }}</span>
+            </td>
+            <td>
+              <span class="status-pill" [attr.data-status]="b.status">{{ b.status }}</span>
+            </td>
+            <td>
+              <span class="muted">{{ b.disbursedOn }}</span>
+            </td>
+            <td style="text-align:right">
+              <button class="btn btn-ghost" type="button" (click)="openBatchDetails(b)"
+                title="View Reconciliation Details">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="10" style="text-align: center; border-bottom: none; padding: 56px 20px;">
+              <div class="empty-state" style="max-width: 380px; margin: 0 auto;">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <h4>No settlement batches found</h4>
+                <p>Settlement and payout records will appear here.</p>
+              </div>
+            </td>
+          </tr>
+          }
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <!-- Batch Reconciliation Modal / Drawer -->
+  @if (selectedBatch(); as batch) {
+  <div class="modal-overlay" (click)="closeBatchDetails()">
+    <div class="modal-window" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              style="color:var(--xpay-dark-blue)">
+              <rect width="20" height="14" x="2" y="5" rx="2" />
+              <line x1="2" x2="22" y1="10" y2="10" />
+            </svg>
+            Batch Reconciliation: {{ batch.batch }}
+          </h3>
+          <span class="muted" style="margin-top:2px;display:block">Disbursed on {{ batch.disbursedOn }} &middot; Bank
+            Ref: {{ batch.bankRef }}</span>
+        </div>
+        <button class="btn-close" type="button" (click)="closeBatchDetails()" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Financial Reconciliation Breakdown Cards -->
+        <div class="reconciliation-grid">
+          <div class="recon-item">
+            <span class="recon-label">Gross Volume</span>
+            <span class="recon-val">ETB {{ batch.grossAmount | number:'1.2-2' }}</span>
+          </div>
+          <div class="recon-item">
+            <span class="recon-label">Processing Fees</span>
+            <span class="recon-val" style="color:#c93b37">-ETB {{ batch.feeAmount | number:'1.2-2' }}</span>
+          </div>
+          <div class="recon-item">
+            <span class="recon-label">Net Disbursed</span>
+            <span class="recon-val" style="color:#128a5e">ETB {{ batch.amount | number:'1.2-2' }}</span>
+          </div>
+          <div class="recon-item">
+            <span class="recon-label">Status</span>
+            <span class="status-pill" [attr.data-status]="batch.status" style="width:fit-content;margin-top:2px">{{
+              batch.status }}</span>
+          </div>
+        </div>
+
+        <!-- Destination Bank Info -->
+        <div
+          style="background:#f4f8fb;border:1px solid #dce8f2;border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:0.75rem;font-weight:700;color:#4B5B68;text-transform:uppercase">
+              Disbursed To Account</div>
+            <div style="font-size:0.92rem;font-weight:700;color:var(--xpay-navy);margin-top:2px">{{ batch.destination }}
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:0.75rem;font-weight:700;color:#4B5B68;text-transform:uppercase">
+              Electronic Funds Transfer UTR</div>
+            <div class="mono" style="font-size:0.85rem;color:var(--xpay-dark-blue);margin-top:2px">{{ batch.bankRef }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Included Transactions Ledger -->
+        <div>
+          <h4 style="margin:0 0 10px;font-size:0.95rem;color:var(--xpay-navy)">Sample Transactions in this Batch ({{
+            batch.transactions.length }} of {{ batch.transactionsCount }})</h4>
+          <div class="table-wrap" style="border:1px solid var(--xpay-border);border-radius:8px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order Ref</th>
+                  <th>Payment Method</th>
+                  <th>Date</th>
+                  <th class="num">Gross</th>
+                  <th class="num">Fee</th>
+                  <th class="num">Net</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tx of batch.transactions; track tx.id) {
+                <tr>
+                  <td class="mono">{{ tx.orderRef }}</td>
+                  <td>
+                    <span style="font-weight:600;font-size:0.85rem">{{ tx.method }}</span>
+                  </td>
+                  <td>
+                    <span class="muted" style="font-size:0.82rem">{{ tx.date }}</span>
+                  </td>
+                  <td class="num">ETB {{ tx.amount | number:'1.2-2' }}</td>
+                  <td class="num fee-cell">-ETB {{ tx.fee | number:'1.2-2' }}</td>
+                  <td class="num" style="color:var(--xpay-navy);font-weight:700">ETB {{ tx.net | number:'1.2-2' }}</td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn btn-outline" type="button" (click)="closeBatchDetails()">Close</button>
+        <button class="btn btn-primary" type="button" (click)="downloadStatement('pdf')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </svg>
+          Download Statement (PDF)
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Manual Payout Request Modal -->
+  @if (isPayoutModalOpen()) {
+  <div class="modal-overlay" (click)="closePayoutModal()">
+    <div class="modal-window" (click)="$event.stopPropagation()" style="max-width:520px">
+      <div class="modal-head">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            style="color:var(--xpay-orange-gold)">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m16 12-4-4-4 4" />
+            <path d="M12 16V8" />
+          </svg>
+          Request Instant Payout
+        </h3>
+        <button class="btn-close" type="button" (click)="closePayoutModal()" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        @if (payoutSuccessMessage()) {
+        <div
+          style="padding:16px;background:rgba(29, 155, 110, 0.12);border:1px solid rgba(29, 155, 110, 0.3);border-radius:10px;color:#128a5e;font-size:0.9rem;display:flex;align-items:center;gap:10px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span>{{ payoutSuccessMessage() }}</span>
+        </div>
+        } @else {
+        <div style="background:#f8fafc;padding:16px;border-radius:10px;border:1px solid var(--xpay-border)">
+          <div style="font-size:0.75rem;font-weight:700;color:#4B5B68;text-transform:uppercase">Available
+            Funds for Withdrawal</div>
+          <div style="font-size:1.6rem;font-weight:800;color:var(--xpay-navy);margin-top:4px">
+            ETB {{ balances().available | number:'1.2-2' }}
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Withdrawal Amount (ETB)</span>
+          <input type="number" [(ngModel)]="payoutAmountInput" [max]="balances().available" min="100"
+            placeholder="Enter payout amount" />
+
+          <div class="quick-amount-buttons">
+            <button type="button" (click)="setQuickAmount(0.25)">25% (ETB {{ balances().available * 0.25 |
+              number:'1.0-0' }})</button>
+            <button type="button" (click)="setQuickAmount(0.50)">50% (ETB {{ balances().available * 0.50 |
+              number:'1.0-0' }})</button>
+            <button type="button" (click)="setQuickAmount(1.00)">100% (Max)</button>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #edf2f7;padding-top:14px;font-size:0.86rem;color:var(--xpay-text-soft)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span>Destination Bank:</span>
+            <strong style="color:var(--xpay-navy)">{{ (account()?.providerName || account()?.bankName || account()?.providerCode) ?? 'Configured Bank Account' }}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span>Estimated Clearance:</span>
+            <strong style="color:#128a5e">Under 30 minutes (RTGS / Instant Rail)</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span>Disbursement Fee:</span>
+            <strong style="color:var(--xpay-navy)">ETB 0.00 (Free)</strong>
+          </div>
+        </div>
+        }
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn btn-outline" type="button" (click)="closePayoutModal()"
+          [disabled]="isSubmittingPayout()">Cancel</button>
+        @if (!payoutSuccessMessage()) {
+        <button class="btn btn-gold" type="button" (click)="submitPayoutRequest()"
+          [disabled]="isSubmittingPayout() || payoutAmountInput <= 0 || payoutAmountInput > balances().available">
+          @if (isSubmittingPayout()) {
+          <span class="spin" style="display:inline-block">&#8635;</span>
+          Processing Transfer...
+          } @else {
+          Confirm &amp; Disburse
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+  }
+</div>

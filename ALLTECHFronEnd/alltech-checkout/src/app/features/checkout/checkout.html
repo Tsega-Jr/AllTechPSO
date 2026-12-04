@@ -1,0 +1,508 @@
+<div class="checkout-page-wrapper" [style.--brand-primary]="primaryColor" [style.--brand-accent]="accentColor">
+  <div class="checkout-modal-container" *ngIf="!isLoading && intent">
+    <!-- Main Modal Box -->
+    <div class="modal-card">
+      <!-- LEFT SIDEBAR: Deep Ocean Blue Gradient -->
+      <aside class="modal-sidebar">
+        <!-- Top Merchant Header with Custom Merchant Logo & Verified Badge -->
+        <div class="sidebar-header">
+          <div class="brand-logo-container">
+            <img [src]="merchantLogo" [alt]="merchantDisplayName" class="xpay-logo-img merchant-custom-logo" (error)="onLogoError($event)" />
+          </div>
+          <div class="merchant-badge-row">
+            <h2 class="merchant-title">{{ merchantDisplayName }}</h2>
+            <span class="verified-pill" *ngIf="isVerifiedMerchant" title="Verified Merchant">
+              <svg viewBox="0 0 24 24" class="verified-svg" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+              </svg>
+              <span>Verified</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Vertical Payment Method Tabs -->
+        <nav class="sidebar-nav">
+          <button 
+            type="button"
+            *ngFor="let m of methods"
+            class="nav-tab-btn"
+            [class.active]="activeMethod === m.id"
+            (click)="setMethod(m.id)">
+            <span class="tab-icon">
+              <!-- Mobile Wallets -->
+              <svg *ngIf="m.id === 'wallet'" viewBox="0 0 24 24" class="tab-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="3" ry="3"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                <path d="M9 6h6"></path>
+              </svg>
+
+              <!-- Debit & Cards -->
+              <svg *ngIf="m.id === 'card'" viewBox="0 0 24 24" class="tab-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+                <line x1="6" y1="15" x2="10" y2="15"></line>
+              </svg>
+
+              <!-- Bank Transfer -->
+              <svg *ngIf="m.id === 'bank'" viewBox="0 0 24 24" class="tab-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="21" x2="21" y2="21"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+                <polyline points="3 10 12 3 21 10"></polyline>
+                <line x1="6" y1="14" x2="6" y2="17"></line>
+                <line x1="10" y1="14" x2="10" y2="17"></line>
+                <line x1="14" y1="14" x2="14" y2="17"></line>
+                <line x1="18" y1="14" x2="18" y2="17"></line>
+              </svg>
+
+              <!-- QR Code Scan -->
+              <svg *ngIf="m.id === 'qr'" viewBox="0 0 24 24" class="tab-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M20 14v3"></path>
+                <path d="M14 20h6"></path>
+              </svg>
+            </span>
+            <span class="tab-label">{{ m.label }}</span>
+            <span class="tab-chevron" *ngIf="activeMethod === m.id">›</span>
+          </button>
+        </nav>
+
+        </aside>
+
+      <!-- RIGHT PANEL: Clean White Form -->
+      <main class="modal-main">
+        <!-- Top Reference & Controls -->
+        <div class="main-top-bar">
+          <div class="meta-details">
+            <div class="meta-row">
+              <span class="meta-label">{{ tr.orderRef }}</span>
+              <span class="meta-val mono">{{ intent.orderReference }}</span>
+            </div>
+          </div>
+
+          <div class="top-bar-controls">
+            <!-- Language Switcher -->
+            <div class="lang-switcher">
+              <button 
+                type="button" 
+                class="lang-pill-btn" 
+                [class.active]="currentLang === 'en'" 
+                (click)="switchLanguage('en')">EN</button>
+              <button 
+                type="button" 
+                class="lang-pill-btn" 
+                [class.active]="currentLang === 'am'" 
+                (click)="switchLanguage('am')">አማርኛ</button>
+            </div>
+
+            <div class="session-timer-badge" *ngIf="sessionTimeRemaining">
+              <svg viewBox="0 0 24 24" class="timer-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span class="timer-val">{{ sessionTimeRemaining }}</span>
+              <span class="timer-label">{{ tr.timeLeft }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert Error Banner -->
+        <div class="alert-banner" *ngIf="errorMessage">
+          <span class="alert-icon">⚠️</span>
+          <span class="alert-text">{{ errorMessage }}</span>
+        </div>
+
+        <!-- Accepted Payment Methods Section -->
+        <div class="accepted-methods-section">
+          
+          <div class="methods-cards-row">
+            <!-- WALLET METHOD CHIPS -->
+            <ng-container *ngIf="activeMethod === 'wallet'">
+              <div 
+                *ngFor="let g of walletGateways"
+                class="method-tile-card"
+                [class.selected]="selectedGateway === g.code"
+                (click)="setGateway(g.code)">
+                <div class="check-badge" *ngIf="selectedGateway === g.code">✓</div>
+                <div class="tile-logo-box">
+                  <img [src]="g.logoUrl" [alt]="g.name" class="gateway-logo-img" />
+                </div>
+                <span class="tile-sublabel">{{ g.sublabel }}</span>
+              </div>
+            </ng-container>
+
+            <!-- CARD METHOD CHIPS -->
+            <ng-container *ngIf="activeMethod === 'card'">
+              <div 
+                class="method-tile-card selected">
+                <div class="check-badge">✓</div>
+                <div class="tile-logo-box card-logos-box">
+                  <span class="card-brand-pill visa">VISA</span>
+                  <span class="card-brand-pill mastercard">
+                    <span class="circle-red"></span>
+                    <span class="circle-yellow"></span>
+                  </span>
+                </div>
+                <span class="tile-sublabel">VISA MASTERCARD</span>
+              </div>
+            </ng-container>
+
+            <!-- BANK CHIPS -->
+            <ng-container *ngIf="activeMethod === 'bank'">
+              <div 
+                *ngFor="let g of bankGateways"
+                class="method-tile-card"
+                [class.selected]="selectedGateway === g.code"
+                (click)="setGateway(g.code)">
+                <div class="check-badge" *ngIf="selectedGateway === g.code">✓</div>
+                <div class="tile-logo-box">
+                  <img [src]="g.logoUrl" [alt]="g.name" class="gateway-logo-img" />
+                </div>
+                <span class="tile-sublabel">{{ g.sublabel }}</span>
+              </div>
+            </ng-container>
+
+            <!-- QR CHIP -->
+            <ng-container *ngIf="activeMethod === 'qr'">
+              <div class="method-tile-card selected">
+                <div class="check-badge">✓</div>
+                <div class="tile-logo-box">
+                  <svg viewBox="0 0 24 24" class="qr-chip-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                    <path d="M14 14h3v3h-3z"></path>
+                    <path d="M20 14v3"></path>
+                    <path d="M14 20h6"></path>
+                  </svg>
+                </div>
+                <span class="tile-sublabel">Dynamic QR Code</span>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Inner Bordered Payment Details Box -->
+        <div class="inner-form-box">
+          <div class="box-header">
+            <h3 class="box-title">
+              <span *ngIf="activeMethod === 'wallet'">{{ getSelectedGatewayName() }} mobile wallet</span>
+              <span *ngIf="activeMethod === 'card'">Debit & Credit Card</span>
+              <span *ngIf="activeMethod === 'bank'">{{ getSelectedGatewayName() }} Direct Transfer</span>
+              <span *ngIf="activeMethod === 'qr'">Instant QR Code Scan</span>
+            </h3>
+          </div>
+
+          <!-- CUSTOMER CONTACT DETAILS (MANDATORY NAME & OPTIONAL EMAIL) -->
+          <div class="form-body customer-contact-form">
+            <div class="input-row">
+              <div class="input-group half">
+                <label for="payer-name">
+                  {{ tr.nameLabel }} <span class="required-star">*</span>
+                </label>
+                <input 
+                  id="payer-name"
+                  type="text"
+                  autocomplete="name"
+                  [value]="payerName"
+                  (input)="onNameInput($event)"
+                  (blur)="onNameBlur()"
+                  [placeholder]="tr.namePlaceholder"
+                  class="text-input"
+                  [class.has-error-input]="nameError && nameTouched"
+                  [class.is-valid-input]="!nameError && payerName.trim().length >= 2" />
+                <div class="field-feedback">
+                  <span class="field-error-text" *ngIf="nameError && nameTouched">
+                    <span class="error-bullet">⚠️</span> {{ nameError }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="input-group half">
+                <label for="payer-email">
+                  {{ tr.emailLabel }} <span class="optional-tag">(Optional)</span>
+                </label>
+                <input 
+                  id="payer-email"
+                  type="email"
+                  autocomplete="email"
+                  [value]="payerEmail"
+                  (input)="onEmailInput($event)"
+                  (blur)="onEmailBlur()"
+                  [placeholder]="tr.emailPlaceholder"
+                  class="text-input"
+                  [class.has-error-input]="emailError && emailTouched"
+                  [class.is-valid-input]="!emailError && payerEmail.trim().length > 0" />
+                <div class="field-feedback">
+                  <span class="field-error-text" *ngIf="emailError && emailTouched">
+                    <span class="error-bullet">⚠️</span> {{ emailError }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- WALLET FORM -->
+          <div class="form-body" *ngIf="activeMethod === 'wallet'">
+            <div class="input-group">
+              <label for="payer-phone">
+                {{ tr.phoneLabel }} <span class="required-star">*</span>
+              </label>
+              <div 
+                class="phone-input-wrapper"
+                [class.has-error]="phoneError && phoneTouched"
+                [class.is-valid]="!phoneError && payerPhone.length >= 9">
+                <span class="prefix">+251</span>
+                <input 
+                  id="payer-phone"
+                  type="tel"
+                  inputmode="numeric"
+                  autocomplete="tel"
+                  maxlength="10"
+                  [value]="payerPhone"
+                  (input)="onPhoneInput($event)"
+                  (blur)="onPhoneBlur()"
+                  [placeholder]="getPhonePlaceholder()"
+                  class="text-input phone-input" />
+                <span class="flag">🇪🇹</span>
+              </div>
+              <div class="field-feedback">
+                <span class="field-error-text" *ngIf="phoneError && phoneTouched">
+                  <span class="error-bullet">⚠️</span> {{ phoneError }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD FORM -->
+          <div class="form-body" *ngIf="activeMethod === 'card'">
+            <div class="input-group">
+              <label for="card-name">{{ tr.cardNameLabel }}</label>
+              <input 
+                id="card-name"
+                type="text"
+                autocomplete="cc-name"
+                [value]="cardholderName"
+                (input)="onCardNameInput($event)"
+                (blur)="onCardNameBlur()"
+                [placeholder]="tr.cardNamePlaceholder"
+                class="text-input"
+                [class.has-error-input]="cardholderNameError && cardholderNameTouched" />
+              <div class="field-feedback">
+                <span class="field-error-text" *ngIf="cardholderNameError && cardholderNameTouched">
+                  <span class="error-bullet">⚠️</span> {{ cardholderNameError }}
+                </span>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="card-num">{{ tr.cardNumberLabel }}</label>
+              <div 
+                class="card-input-wrapper"
+                [class.has-error]="cardNumberError && cardNumberTouched"
+                [class.is-valid]="isCardNumberLuhnValid">
+                
+                <!-- Dynamic Card Brand Icon -->
+                <div class="card-brand-indicator">
+                  <span class="brand-badge visa" *ngIf="detectedCardBrand === 'visa'">VISA</span>
+                  <span class="brand-badge mastercard" *ngIf="detectedCardBrand === 'mastercard'">
+                    <span class="circle-red"></span>
+                    <span class="circle-yellow"></span>
+                  </span>
+                  <span class="brand-badge amex" *ngIf="detectedCardBrand === 'amex'">AMEX</span>
+                  <span class="brand-badge discover" *ngIf="detectedCardBrand === 'discover'">DISC</span>
+                  <svg *ngIf="detectedCardBrand === 'generic'" class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                  </svg>
+                </div>
+
+                <input 
+                  id="card-num"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="cc-number"
+                  [value]="cardNumber"
+                  (input)="onCardNumberInput($event)"
+                  (blur)="onCardNumberBlur()"
+                  placeholder="4242 •••• •••• 4242"
+                  class="text-input card-num-input mono" />
+
+                <!-- Luhn Valid Checkmark -->
+                <span class="luhn-valid-badge" *ngIf="isCardNumberLuhnValid" title="Valid card number (Luhn verified)">✓</span>
+              </div>
+              <div class="field-feedback">
+                <span class="field-error-text" *ngIf="cardNumberError && cardNumberTouched">
+                  <span class="error-bullet">⚠️</span> {{ cardNumberError }}
+                </span>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group half">
+                <label for="card-exp">{{ tr.cardExpiryLabel }}</label>
+                <div 
+                  class="card-sub-input-wrapper"
+                  [class.has-error]="cardExpiryError && cardExpiryTouched"
+                  [class.is-valid]="!cardExpiryError && cardExpiry.length === 5">
+                  <input 
+                    id="card-exp"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="5"
+                    [value]="cardExpiry"
+                    (input)="onCardExpiryInput($event)"
+                    (blur)="onCardExpiryBlur()"
+                    placeholder="MM/YY"
+                    class="text-input sub-input mono" />
+                </div>
+                <div class="field-feedback">
+                  <span class="field-error-text" *ngIf="cardExpiryError && cardExpiryTouched">
+                    <span class="error-bullet">⚠️</span> {{ cardExpiryError }}
+                  </span>
+                </div>
+              </div>
+              <div class="input-group half">
+                <label for="card-cvv">{{ tr.cardCvvLabel }}</label>
+                <div 
+                  class="card-sub-input-wrapper"
+                  [class.has-error]="cardCvvError && cardCvvTouched"
+                  [class.is-valid]="!cardCvvError && cardCvv.length >= (detectedCardBrand === 'amex' ? 4 : 3)">
+                  <input 
+                    id="card-cvv"
+                    type="password"
+                    inputmode="numeric"
+                    [attr.maxlength]="detectedCardBrand === 'amex' ? 4 : 3"
+                    [value]="cardCvv"
+                    (input)="onCardCvvInput($event)"
+                    (blur)="onCardCvvBlur()"
+                    [placeholder]="detectedCardBrand === 'amex' ? '•••• (4 digits)' : '••• (3 digits)'"
+                    class="text-input sub-input mono" />
+                </div>
+                <div class="field-feedback">
+                  <span class="field-error-text" *ngIf="cardCvvError && cardCvvTouched">
+                    <span class="error-bullet">⚠️</span> {{ cardCvvError }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BANK FORM -->
+          <div class="form-body" *ngIf="activeMethod === 'bank'">
+            <div class="input-group">
+              <label for="acc-num">{{ tr.bankAccountLabel }}</label>
+              <input 
+                id="acc-num"
+                type="text"
+                [(ngModel)]="accountNumber"
+                [placeholder]="tr.bankAccountPlaceholder"
+                class="text-input" />
+            </div>
+          </div>
+
+          <!-- QR NOTICE -->
+          <div class="form-body" *ngIf="activeMethod === 'qr'">
+            <div class="qr-box">
+              <svg viewBox="0 0 24 24" class="qr-large-svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M20 14v3"></path>
+                <path d="M14 20h6"></path>
+              </svg>
+              <p>{{ tr.qrPrompt }}</p>
+            </div>
+          </div>
+
+          <!-- Complete Payment Action Button -->
+          <button 
+            type="button" 
+            class="complete-payment-btn"
+            [disabled]="isSubmitting"
+            (click)="submitPayment()">
+            <span *ngIf="isSubmitting" class="btn-spinner"></span>
+            <span *ngIf="isSubmitting">{{ tr.processing }}</span>
+            <span *ngIf="!isSubmitting">{{ tr.payButton }} · {{ formattedAmount }}</span>
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- USSD Push Real-time Waiting Modal -->
+  <div class="ussd-waiting-overlay" *ngIf="isWaitingUssd">
+    <div class="ussd-modal-card">
+      <div class="ussd-animation-wrap">
+        <div class="pulse-ring ring-1"></div>
+        <div class="pulse-ring ring-2"></div>
+        <div class="phone-icon-center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+        </div>
+      </div>
+
+      <div class="provider-badge-pill">{{ getSelectedGatewayName() }} Push</div>
+      <h3 class="ussd-modal-title">{{ tr.ussdTitle }}</h3>
+      <div class="ussd-phone-pill">+251 {{ payerPhone }}</div>
+
+      <p class="ussd-modal-desc">{{ tr.ussdPrompt }}</p>
+
+      <div class="ussd-status-indicator">
+        <span class="indicator-spinner"></span>
+        <span class="indicator-text">Awaiting PIN entry... ({{ ussdCountdown }}s)</span>
+      </div>
+
+      <div class="ussd-modal-actions">
+        <button *ngIf="intent?.isSandbox" type="button" class="sandbox-simulate-btn" (click)="simulateApproval()">
+          Simulate approval (sandbox)
+        </button>
+        <button type="button" class="cancel-ussd-btn" (click)="cancelUssdWaiting()">
+          {{ tr.cancelWaiting }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invalid Session / Merchant Error State -->
+  <div class="invalid-session-overlay" *ngIf="isInvalidSession">
+    <div class="invalid-session-card">
+      <div class="invalid-icon">
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h3>Invalid Payment Session</h3>
+      <p class="error-detail">{{ sessionErrorMessage }}</p>
+      <p class="error-guidance">The merchant ID or payment session could not be verified. Please contact the merchant or return to store.</p>
+      <button type="button" class="return-merchant-btn" (click)="returnToMerchant()">
+        Return to Store
+      </button>
+    </div>
+  </div>
+
+  <!-- Session Expired Overlay -->
+  <div class="session-expired-overlay" *ngIf="isSessionExpired">
+    <div class="session-expired-card">
+      <div class="expired-icon">⏳</div>
+      <h3>{{ tr.sessionExpiredTitle }}</h3>
+      <p>{{ tr.sessionExpiredDesc }}</p>
+      <button type="button" class="return-merchant-btn" (click)="returnToMerchant()">
+        {{ tr.cancelReturn }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-full" *ngIf="isLoading">
+    <div class="spinner-ring"></div>
+    <p>Loading checkout session...</p>
+  </div>
+</div>

@@ -1,0 +1,72 @@
+<nav class="crumbs" aria-label="Breadcrumb"><span>Financial Operations</span><span class="sep">/</span><span>Financial Exceptions</span></nav>
+<div class="page-head">
+  <div>
+    <h1>Financial Exceptions</h1>
+    <p>Unmatched, missing or discrepant items from Payment's reconciliation engine. Assign, escalate or resolve each one.</p>
+  </div>
+</div>
+
+<form class="filters" (submit)="$event.preventDefault(); applyFilters()">
+  <label class="filter-group"><span>Status</span>
+    <select [value]="status()" (change)="status.set(inputValue($event))">
+      <option value="">All</option>
+      @for (s of statuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+    </select>
+  </label>
+  <label class="filter-group"><span>Kind</span>
+    <select [value]="kind()" (change)="kind.set(inputValue($event))">
+      <option value="">All</option>
+      @for (k of kinds; track k) { <option [value]="k">{{ humanize(k) }}</option> }
+    </select>
+  </label>
+  <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+  <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Clear</button>
+</form>
+
+@if (exceptions.unavailable()) {
+  <app-owner-unavailable feature="Financial exceptions" owner="Payment" />
+} @else {
+  <section class="panel">
+    <div class="panel-body">
+      @if (exceptions.error(); as e) {
+        <p class="side-note">{{ e }}</p>
+      } @else if (exceptions.loading() && !exceptions.loaded()) {
+        <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+      } @else if (!exceptions.rows().length) {
+        <p class="side-note">No financial exceptions match these filters.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="proto-table">
+            <thead>
+              <tr>
+                <th>Exception</th>
+                <th>Kind</th>
+                <th>Status</th>
+                <th>Merchant</th>
+                <th>Related ID</th>
+                <th>Assignee</th>
+                <th>Summary</th>
+                <th>Opened</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of exceptions.rows(); track e.id) {
+                <tr (click)="open(e)">
+                  <td class="mono">{{ shortId(e.id) }}</td>
+                  <td><app-fin-badge [label]="e.kind" tone="info" /></td>
+                  <td><app-fin-badge [label]="e.status" /></td>
+                  <td>{{ e.merchantId ? merchants.name(e.merchantId) : 'Platform' }}</td>
+                  <td class="mono">{{ shortId(e.relatedId) }}</td>
+                  <td>{{ e.assignee || '—' }}</td>
+                  <td>{{ e.summary || '—' }}</td>
+                  <td>{{ when(e.createdAtUtc) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-fin-pager [query]="exceptions" />
+      }
+    </div>
+  </section>
+}

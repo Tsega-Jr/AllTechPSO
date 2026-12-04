@@ -1,0 +1,79 @@
+<div class="page-head">
+  <div>
+    <h1>Operational Alerts</h1>
+    <p>Acknowledge and resolve platform incidents from the Admin config store.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <label class="filter-group">
+    <span>Status</span>
+    <select [value]="statusFilter()" (change)="statusFilter.set(valueOf($event)); load()">
+      <option value="">All</option>
+      <option value="open">Open</option>
+      <option value="acknowledged">Acknowledged</option>
+      <option value="resolved">Resolved</option>
+    </select>
+  </label>
+  <label class="filter-group">
+    <span>Severity</span>
+    <select [value]="severityFilter()" (change)="severityFilter.set(valueOf($event)); load()">
+      <option value="">All</option>
+      <option value="critical">Critical</option>
+      <option value="warning">Warning</option>
+      <option value="info">Info</option>
+    </select>
+  </label>
+  <button class="btn btn-ghost btn-sm" type="button" (click)="statusFilter.set(''); severityFilter.set(''); load()">Reset</button>
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading alerts…</div>
+} @else if (error()) {
+  <div class="empty-state">
+    <div class="empty-mark">A</div>
+    <h2>Could not load alerts</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Severity</th>
+          <th>Message</th>
+          <th>Source</th>
+          <th>Status</th>
+          <th>Created</th>
+          @if (canManage) { <th class="num">Actions</th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of items(); track a.id) {
+          <tr>
+            <td class="mono">{{ a.alertType }}</td>
+            <td><span class="status-pill" [attr.data-status]="a.severity">{{ a.severity }}</span></td>
+            <td>{{ a.message }}</td>
+            <td class="muted">{{ a.source ?? '—' }}</td>
+            <td><span class="status-pill" [attr.data-status]="a.status">{{ a.status }}</span></td>
+            <td class="muted">{{ fmtDate(a.createdAtUtc) }}</td>
+            @if (canManage) {
+              <td class="num row-actions">
+                @if (a.status === 'open') {
+                  <button class="btn btn-ghost btn-sm" type="button" [disabled]="busyId() === a.id" (click)="acknowledge(a)">Ack</button>
+                }
+                @if (a.status !== 'resolved') {
+                  <button class="btn btn-primary btn-sm" type="button" [disabled]="busyId() === a.id" (click)="resolve(a)">Resolve</button>
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><div class="empty-inline">No operational alerts.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

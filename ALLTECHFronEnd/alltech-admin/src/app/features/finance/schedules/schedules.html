@@ -1,0 +1,44 @@
+<nav class="crumbs" aria-label="Breadcrumb"><span>Financial Operations</span><span class="sep">/</span><span>Schedules</span></nav>
+<div class="page-head">
+  <div>
+    <h1>Schedules</h1>
+    <p>The recurring settlement, payout and reconciliation jobs Payment runs. Read-only.</p>
+  </div>
+</div>
+
+
+@if (unavailable()) {
+  <app-owner-unavailable feature="Schedules" owner="Payment" />
+} @else {
+  @for (g of groups(); track g.key) {
+    <section class="panel">
+      <div class="panel-head"><h3>{{ g.title }}</h3><span class="panel-note">{{ g.note }}</span></div>
+      <div class="panel-body">
+        @if (g.rows === null) {
+          <div class="skel-row"></div>
+        } @else if (g.error) {
+          <p class="side-note">{{ g.error }}</p>
+        } @else if (!g.rows.length) {
+          <p class="side-note">Payment reports no schedules of this kind.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="proto-table">
+              <thead><tr><th>Job</th><th>Kind</th><th>Schedule</th><th>Status</th><th>Detail</th></tr></thead>
+              <tbody>
+                @for (j of g.rows; track j.id) {
+                  <tr style="cursor: default">
+                    <td><strong>{{ j.name }}</strong><br /><span class="mono" style="font-size: 11.5px">{{ j.id }}</span></td>
+                    <td>{{ humanize(j.kind) }}</td>
+                    <td class="mono">{{ j.schedule || '—' }}</td>
+                    <td><app-fin-badge [label]="j.status" /></td>
+                    <td>{{ j.detail || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  }
+}

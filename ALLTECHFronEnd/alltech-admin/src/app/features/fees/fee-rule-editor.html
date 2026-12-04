@@ -1,0 +1,122 @@
+<div class="scrim" (click)="cancelled.emit()"></div>
+<div class="modal modal-lg" role="dialog" aria-modal="true">
+  <div class="modal-head">
+    <h3>{{ rule() ? 'Edit rule' : 'Add rule' }}</h3>
+    <button class="icon-btn" type="button" (click)="cancelled.emit()" aria-label="Close">✕</button>
+  </div>
+
+  @let f = form();
+  <div class="grid-2-fields">
+    <div class="field wide">
+      <label for="r-name">Rule name</label>
+      <input id="r-name" placeholder="e.g. Card processing" [ngModel]="f.name" (ngModelChange)="set('name', $event)" />
+    </div>
+
+    <div class="field">
+      <label for="r-tx">Transaction type</label>
+      <select id="r-tx" [ngModel]="f.transactionType" (ngModelChange)="set('transactionType', $event)">
+        @for (t of transactionTypes; track t) { <option [value]="t">{{ t }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label for="r-method">Payment method</label>
+      <input id="r-method" list="r-methods" placeholder="Any method" [ngModel]="f.paymentMethod" (ngModelChange)="set('paymentMethod', $event)" />
+      <datalist id="r-methods">@for (m of paymentMethods; track m) { <option [value]="m"></option> }</datalist>
+    </div>
+    <div class="field">
+      <label for="r-provider">Provider restriction</label>
+      <input id="r-provider" placeholder="Any provider" [ngModel]="f.providerCode" (ngModelChange)="set('providerCode', $event)" />
+    </div>
+    <div class="field">
+      <label for="r-currency">Currency</label>
+      <input id="r-currency" maxlength="3" [ngModel]="f.currency" (ngModelChange)="set('currency', $event)" />
+    </div>
+
+    <div class="field">
+      <label for="r-calc">Calculation</label>
+      <select id="r-calc" [ngModel]="f.calculationType" (ngModelChange)="set('calculationType', $event)">
+        @for (c of calculationTypes; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label for="r-bearer">Fee bearer</label>
+      <select id="r-bearer" [ngModel]="f.feeBearer" (ngModelChange)="set('feeBearer', $event)">
+        @for (b of feeBearers; track b) { <option [value]="b">{{ b }}</option> }
+      </select>
+    </div>
+
+    @if (f.calculationType === 'percentage' || f.calculationType === 'percentage_plus_fixed') {
+      <div class="field">
+        <label for="r-pct">Percentage (%)</label>
+        <input id="r-pct" type="number" step="0.01" min="0" max="100" placeholder="e.g. 1.8" [ngModel]="f.percent" (ngModelChange)="set('percent', $event)" />
+      </div>
+    }
+    @if (f.calculationType === 'fixed' || f.calculationType === 'percentage_plus_fixed') {
+      <div class="field">
+        <label for="r-fixed">Fixed amount ({{ f.currency || 'ETB' }})</label>
+        <input id="r-fixed" type="number" step="0.01" min="0" placeholder="e.g. 4" [ngModel]="f.fixedEtb" (ngModelChange)="set('fixedEtb', $event)" />
+      </div>
+    }
+
+    <div class="field">
+      <label for="r-min">Minimum fee ({{ f.currency || 'ETB' }})</label>
+      <input id="r-min" type="number" step="0.01" min="0" placeholder="None" [ngModel]="f.minEtb" (ngModelChange)="set('minEtb', $event)" />
+    </div>
+    <div class="field">
+      <label for="r-max">Maximum fee ({{ f.currency || 'ETB' }})</label>
+      <input id="r-max" type="number" step="0.01" min="0" placeholder="None" [ngModel]="f.maxEtb" (ngModelChange)="set('maxEtb', $event)" />
+    </div>
+  </div>
+
+  @if (f.calculationType === 'tiered') {
+    <p class="panel-note">Tiers by transaction amount. Leave "up to" empty on the last tier for "and above".</p>
+    @for (t of f.tiers; track $index; let i = $index) {
+      <div class="tier-row">
+        <div class="field" style="margin: 0">
+          <label [for]="'tier-up-' + i">Up to ({{ f.currency || 'ETB' }})</label>
+          <input [id]="'tier-up-' + i" type="number" min="0" step="0.01" placeholder="and above" [ngModel]="t.upToEtb" (ngModelChange)="setTier(i, 'upToEtb', $event)" />
+        </div>
+        <div class="field" style="margin: 0">
+          <label [for]="'tier-pct-' + i">Percentage (%)</label>
+          <input [id]="'tier-pct-' + i" type="number" min="0" max="100" step="0.01" [ngModel]="t.percent" (ngModelChange)="setTier(i, 'percent', $event)" />
+        </div>
+        <button class="btn btn-ghost btn-xs" type="button" (click)="removeTier(i)" [disabled]="f.tiers.length === 1">Remove</button>
+      </div>
+    }
+    <button class="btn btn-ghost btn-xs" type="button" (click)="addTier()">+ Add tier</button>
+  }
+
+  <div class="grid-2-fields" style="margin-top: 14px">
+    <div class="field">
+      <label for="r-priority">Priority (lower wins)</label>
+      <input id="r-priority" type="number" min="1" max="1000" [ngModel]="f.priority" (ngModelChange)="set('priority', $event)" />
+    </div>
+    <div class="field">
+      <label class="inline-check" style="margin-top: 22px">
+        <input type="checkbox" [ngModel]="f.active" (ngModelChange)="set('active', $event)" /> Rule active
+      </label>
+    </div>
+    <div class="field">
+      <label for="r-from">Effective from (optional)</label>
+      <input id="r-from" type="datetime-local" [ngModel]="f.effectiveFrom" (ngModelChange)="set('effectiveFrom', $event)" />
+    </div>
+    <div class="field">
+      <label for="r-to">Effective until (optional)</label>
+      <input id="r-to" type="datetime-local" [ngModel]="f.effectiveTo" (ngModelChange)="set('effectiveTo', $event)" />
+    </div>
+  </div>
+
+  <div class="banner" style="margin: 4px 0 0">
+    On a sample of
+    <input type="number" min="0" style="width: 110px; margin: 0 6px" [ngModel]="sample()" (ngModelChange)="sample.set($event)" aria-label="Sample amount" />
+    {{ f.currency || 'ETB' }} the fee would be <strong>{{ fmtMoney(preview(), f.currency || 'ETB') }}</strong>.
+    <span class="panel-note">{{ estimateNote }}</span>
+  </div>
+
+  <div class="modal-foot">
+    <button class="btn btn-ghost btn-sm" type="button" (click)="cancelled.emit()" [disabled]="busy()">Cancel</button>
+    <button class="btn btn-primary btn-sm" type="button" (click)="save()" [disabled]="busy() || !canSave()">
+      {{ busy() ? 'Saving…' : (rule() ? 'Save rule' : 'Add rule') }}
+    </button>
+  </div>
+</div>

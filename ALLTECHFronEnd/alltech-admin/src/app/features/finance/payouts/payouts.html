@@ -1,0 +1,112 @@
+<nav class="crumbs" aria-label="Breadcrumb"><span>Financial Operations</span><span class="sep">/</span><span>Payouts</span></nav>
+<div class="page-head">
+  <div>
+    <h1>Payouts</h1>
+    <p>Paid is reserved for a completed transfer. An approved payout that failed execution stays Failed.</p>
+  </div>
+  <div class="page-actions">
+    <app-report-export />
+    <button class="btn btn-ghost btn-sm" type="button" (click)="load(); loadSummary()" [disabled]="loading()">Refresh</button>
+  </div>
+</div>
+
+@if (unavailable()) {
+  <app-owner-unavailable feature="Payouts" owner="Payment" />
+} @else {
+  @if (summary(); as s) {
+    <div class="kpi-grid">
+      <article class="kpi"><span class="label">Payouts</span><span class="value">{{ s.count }}</span></article>
+      <article class="kpi"><span class="label">Total amount</span><span class="value">{{ money(s.totalAmount, s.currency) }}</span></article>
+      @for (entry of summaryStatuses(); track entry[0]) {
+        <article class="kpi" [attr.data-tone]="toneFor(entry[0])"><span class="label">{{ humanize(entry[0]) }}</span><span class="value">{{ entry[1] }}</span></article>
+      }
+    </div>
+  }
+
+  <section class="panel">
+    <div class="panel-body">
+      <form class="filters" (submit)="$event.preventDefault(); applyFilters()">
+        <label class="search-box filter-group">
+          <span>Search</span>
+          <input [value]="search()" (input)="search.set(inputValue($event))" placeholder="Payout or provider reference" />
+        </label>
+        <label class="filter-group">
+          <span>Status</span>
+          <select [value]="status()" (change)="status.set(inputValue($event)); applyFilters()">
+            <option value="">All</option>
+            @for (s of statuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+          </select>
+        </label>
+        <div class="filter-group merchant-picker">
+          <span>Merchant</span>
+          <input [value]="merchantQuery()" (input)="onMerchantQuery(inputValue($event))" (focus)="onMerchantQuery(merchantQuery())" placeholder="Any merchant" />
+          @if (merchantPickerOpen() && merchantOptions().length) {
+            <ul class="merchant-options">
+              @for (m of merchantOptions(); track m.id) {
+                <li><button type="button" (click)="pickMerchant(m)">{{ m.legalName || m.name }}</button></li>
+              }
+            </ul>
+          }
+        </div>
+        <label class="filter-group"><span>From</span><input type="date" [value]="startDate()" (change)="startDate.set(inputValue($event)); applyFilters()" /></label>
+        <label class="filter-group"><span>To</span><input type="date" [value]="endDate()" (change)="endDate.set(inputValue($event)); applyFilters()" /></label>
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Clear</button>
+      </form>
+
+      @if (error()) {
+        <div class="alert-box">{{ error() }}</div>
+      } @else if (loading() && !result()) {
+        @for (n of [1, 2, 3, 4, 5]; track n) { <div class="skel-row"></div> }
+      } @else if (!rows().length) {
+        <div class="empty-state"><h2>No payouts</h2><p>Nothing matches these filters. Clear them or widen the dates.</p></div>
+      } @else {
+        <div class="table-wrap">
+          <table class="proto-table">
+            <thead>
+              <tr>
+                <th>Payout</th><th>Merchant</th><th>Destination</th><th class="num">Amount</th><th>Reference</th>
+                <th>Payout</th><th>Hold</th><th>Approval</th><th>Created</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of rows(); track p.id) {
+                <tr (click)="open(p)">
+                  <td><button class="copy-btn" type="button" [title]="p.id" (click)="copy(p.id, $event)">{{ shortId(p.id) }}</button></td>
+                  <td>{{ merchants.name(p.merchantId) }}</td>
+                  <td>{{ humanize(p.destinationType) }} <span class="mono">{{ p.maskedBeneficiary || '' }}</span></td>
+                  <td class="num"><strong>{{ money(p.amount, p.currency) }}</strong></td>
+                  <td class="mono">{{ p.providerReference || '—' }}</td>
+                  <td><app-fin-badge [label]="p.status" /></td>
+                  <td>
+                    @if (p.requiresComplianceHold) { <app-fin-badge label="On hold" tone="warn" [raw]="true" /> } @else { — }
+                  </td>
+                  <td><app-fin-badge [label]="approvalLabel(latestApproval(p.id))" [tone]="approvalTone(latestApproval(p.id))" [raw]="true" /></td>
+                  <td>{{ when(p.createdAtUtc) }}</td>
+                  <td class="row-actions">
+                    @for (a of actionsFor(p); track a.actionType) {
+                      <button class="btn btn-xs" [class.btn-primary]="a.tone !== 'danger'" [class.btn-danger]="a.tone === 'danger'" type="button"
+                              [disabled]="isPending(a)" [title]="isPending(a) ? 'Already waiting for approval' : a.title" (click)="ask(a, $event)">
+                        {{ isPending(a) ? 'Pending' : a.label }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span>{{ result()?.totalCount ?? 0 }} records · page {{ page() }} of {{ totalPages() }}</span>
+          <button class="btn btn-ghost btn-xs" type="button" [disabled]="page() <= 1 || loading()" (click)="goto(page() - 1)">Previous</button>
+          <button class="btn btn-ghost btn-xs" type="button" [disabled]="page() >= totalPages() || loading()" (click)="goto(page() + 1)">Next</button>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'" [tone]="a.tone ?? 'primary'"
+                         [busy]="submitting()" (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

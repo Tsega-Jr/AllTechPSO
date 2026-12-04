@@ -1,0 +1,93 @@
+@if (exception(); as e) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span>
+    <a routerLink="/financial-exceptions">Financial Exceptions</a><span class="sep">/</span>
+    <span>Exception</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>{{ humanize(e.kind) }} <span class="mono" style="font-size: 0.8em">{{ shortId(e.id) }}</span></h1>
+      <p>{{ e.merchantId ? merchants.name(e.merchantId) : 'Platform-level exception' }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/financial-exceptions">All exceptions</a>
+      <app-fin-badge [label]="e.status" />
+    </div>
+  </div>
+
+  @if (latestApproval(e.id); as a) {
+    <div class="banner" [attr.data-tone]="approvalTone(a) === 'good' ? 'good' : approvalTone(a) === 'bad' ? 'danger' : 'info'">
+      Approval {{ approvalLabel(a) }} — {{ when(a.requestedAtUtc) }}
+    </div>
+  }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Exception ID</span><button class="copy-btn" type="button" (click)="copy(e.id)">{{ e.id }}</button></div>
+    <div class="fact"><span>Kind</span><app-fin-badge [label]="e.kind" tone="info" /></div>
+    <div class="fact"><span>Status</span><app-fin-badge [label]="e.status" /></div>
+    <div class="fact"><span>Merchant</span><strong>{{ e.merchantId ? merchants.name(e.merchantId) : 'Platform' }}</strong></div>
+    @if (e.relatedId) {
+      <div class="fact"><span>Related ID</span><button class="copy-btn" type="button" (click)="copy(e.relatedId)">{{ e.relatedId }}</button></div>
+    }
+    <div class="fact"><span>Assignee</span><strong>{{ e.assignee || '—' }}</strong></div>
+    <div class="fact"><span>Opened</span><strong>{{ when(e.createdAtUtc) }}</strong></div>
+  </div>
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h3>Summary</h3></div>
+        <div class="panel-body">
+          <p class="side-note">{{ e.summary || 'No summary was recorded for this exception.' }}</p>
+        </div>
+      </section>
+
+      @if (actionsFor(e).length) {
+        <section class="panel">
+          <div class="panel-head"><h3>Actions</h3></div>
+          <div class="panel-body" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            @for (a of actionsFor(e); track a.actionType) {
+              <button class="btn btn-sm btn-primary" type="button"
+                      [disabled]="isPending(a)"
+                      [title]="isPending(a) ? 'Already waiting for approval' : a.title"
+                      (click)="ask(a)">
+                {{ isPending(a) ? 'Pending approval' : a.label }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    <aside class="panel">
+      <div class="panel-body">
+        <h3>What is a financial exception?</h3>
+        <p class="side-note">A financial exception is raised when Payment's reconciliation engine finds an item it cannot automatically match — for example an amount discrepancy, a missing provider record, or an unknown reference.</p>
+        <p class="side-note">Resolving an exception records your note and marks it closed. It does not move money; post a ledger adjustment separately if the books need correcting.</p>
+        @if (e.merchantId) {
+          <p style="margin-top: 12px">
+            <a class="btn btn-ghost btn-xs" [routerLink]="['/ledger']" [queryParams]="{ merchantId: e.merchantId }">Merchant ledger</a>
+          </p>
+        }
+      </div>
+    </aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body">
+    <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+  </div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Financial exceptions" owner="Payment" />
+} @else {
+  <div class="empty-state">
+    <h2>Exception not found</h2>
+    <p>{{ error() || 'Payment has no financial exception with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/financial-exceptions">Back to exceptions</a></p>
+  </div>
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'"
+                         [tone]="a.tone ?? 'primary'" [busy]="submitting()"
+                         (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

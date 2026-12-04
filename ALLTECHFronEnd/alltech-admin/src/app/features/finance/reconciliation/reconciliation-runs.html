@@ -1,0 +1,159 @@
+<nav class="crumbs" aria-label="Breadcrumb"><span>Financial Operations</span><span class="sep">/</span><span>Reconciliation</span></nav>
+<div class="page-head">
+  <div>
+    <h1>Reconciliation</h1>
+    <p>Payment's internal totals compared with provider statements. Resolving an exception records a note; it does not move money.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" routerLink="/reconciliation/statements">Upload provider statement</a>
+  </div>
+</div>
+
+@if (summary(); as s) {
+  <div class="kpi-grid">
+    <div class="kpi"><span class="label">Runs</span><span class="value">{{ s.count }}</span></div>
+    <div class="kpi"><span class="label">Provider-claimed total</span><span class="value">{{ money(s.totalAmount, s.currency) }}</span></div>
+    @for (entry of summaryStatuses(); track entry[0]) {
+      <div class="kpi" [attr.data-tone]="toneFor(entry[0])"><span class="label">{{ humanize(entry[0]) }}</span><span class="value">{{ entry[1] }}</span></div>
+    }
+  </div>
+}
+
+<div class="fin-tabs" role="tablist">
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'runs'" (click)="show('runs')">Runs</button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'exceptions'" (click)="show('exceptions')">Exceptions</button>
+</div>
+
+@if (tab() === 'runs') {
+  <div class="filters">
+    <label class="filter-group"><span>Status</span>
+      <select [value]="runStatus()" (change)="runStatus.set(inputValue($event)); runs.reset()">
+        <option value="">All</option>
+        @for (s of runStatuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+      </select>
+    </label>
+    <label class="filter-group"><span>Provider</span>
+      <select [value]="runProvider()" (change)="runProvider.set(inputValue($event)); runs.reset()">
+        <option value="">All</option>
+        @for (p of providers; track p) { <option [value]="p">{{ p }}</option> }
+      </select>
+    </label>
+    @if (canRequest()) {
+      <span style="flex: 1"></span>
+      <label class="filter-group"><span>Run matching for</span>
+        <select [value]="runProviderToStart()" (change)="runProviderToStart.set(inputValue($event))">
+          <option value="">Latest pending statement</option>
+          @for (p of providers; track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+      </label>
+      <button class="btn btn-primary btn-sm" type="button" (click)="requestRun()">Request reconciliation run</button>
+    }
+  </div>
+
+  @if (runs.unavailable()) {
+    <app-owner-unavailable feature="Reconciliation" owner="Payment" />
+  } @else {
+    <section class="panel">
+      <div class="panel-body">
+        @if (runs.error(); as e) {
+          <p class="side-note">{{ e }}</p>
+        } @else if (!runs.loaded()) {
+          <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+        } @else if (!runs.rows().length) {
+          <p class="side-note">No reconciliation runs yet. Upload a provider statement, then request a run.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="proto-table">
+              <thead><tr>
+                <th>Run</th><th>Provider</th><th>Statement date</th><th>Period</th><th class="num">Lines</th><th class="num">Matched</th>
+                <th class="num">Unmatched</th><th class="num">Missing</th><th class="num">Expected</th><th class="num">Actual</th><th class="num">Difference</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                @for (r of runs.rows(); track r.id) {
+                  <tr (click)="openRun(r)">
+                    <td class="mono">{{ shortId(r.id) }}</td>
+                    <td>{{ r.providerCode }}</td>
+                    <td>{{ day(r.statementDate) }}</td>
+                    <td>{{ day(r.periodStart) }} – {{ day(r.periodEnd) }}</td>
+                    <td class="num">{{ r.totalLineItems }}</td>
+                    <td class="num">{{ r.matchedCount }} <small>({{ matchRate(r) }})</small></td>
+                    <td class="num">{{ r.unmatchedCount }}</td>
+                    <td class="num">{{ r.missingCount }}</td>
+                    <td class="num">{{ money(r.expectedAmount, r.currency) }}</td>
+                    <td class="num">{{ money(r.actualAmount, r.currency) }}</td>
+                    <td class="num" [class.num-neg]="r.difference !== 0"><strong>{{ money(r.difference, r.currency) }}</strong></td>
+                    <td><app-fin-badge [label]="r.status" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-fin-pager [query]="runs" />
+        }
+      </div>
+    </section>
+  }
+} @else {
+  <div class="filters">
+    <label class="filter-group"><span>Status</span>
+      <select [value]="exStatus()" (change)="exStatus.set(inputValue($event)); exceptions.reset()">
+        <option value="">All</option>
+        @for (s of exceptionStatuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+      </select>
+    </label>
+  </div>
+
+  @if (exceptions.unavailable()) {
+    <app-owner-unavailable feature="Reconciliation" owner="Payment" />
+  } @else {
+    <section class="panel">
+      <div class="panel-body">
+        @if (exceptions.error(); as e) {
+          <p class="side-note">{{ e }}</p>
+        } @else if (!exceptions.loaded()) {
+          <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+        } @else if (!exceptions.rows().length) {
+          <p class="side-note">No exceptions with this status.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="proto-table">
+              <thead><tr>
+                <th>Exception</th><th>Run</th><th>Provider txn</th><th class="num">Provider</th><th class="num">Internal</th><th class="num">Difference</th>
+                <th>Match</th><th>Status</th><th>Reason</th><th>Approval</th><th></th>
+              </tr></thead>
+              <tbody>
+                @for (e of exceptions.rows(); track e.id) {
+                  <tr [routerLink]="['/reconciliation/runs', e.statementId]">
+                    <td class="mono">{{ shortId(e.id) }}</td>
+                    <td class="mono">{{ shortId(e.statementId) }}</td>
+                    <td class="mono">{{ e.providerTransactionId || '—' }}</td>
+                    <td class="num">{{ money(e.providerAmount) }}</td>
+                    <td class="num">{{ money(e.internalAmount) }}</td>
+                    <td class="num" [class.num-neg]="!!e.amountDiscrepancy">{{ money(e.amountDiscrepancy) }}</td>
+                    <td><app-fin-badge [label]="e.matchStatus" /></td>
+                    <td><app-fin-badge [label]="e.exceptionStatus" /></td>
+                    <td>{{ e.discrepancyReason || '—' }}</td>
+                    <td><app-fin-badge [label]="approvalLabel(latestApproval(e.id))" [tone]="approvalTone(latestApproval(e.id))" [raw]="true" /></td>
+                    <td class="row-actions">
+                      @for (a of actionsFor(e); track a.actionType) {
+                        <button class="btn btn-xs btn-primary" type="button" [disabled]="isPending(a)" (click)="ask(a, $event)">
+                          {{ isPending(a) ? 'Pending approval' : a.label }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-fin-pager [query]="exceptions" />
+        }
+      </div>
+    </section>
+  }
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'" [tone]="a.tone ?? 'primary'"
+                         [busy]="submitting()" (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

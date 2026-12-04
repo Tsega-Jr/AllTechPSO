@@ -1,0 +1,159 @@
+<div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      API Logs
+    </h1>
+    <p>Live audit trail of HTTP requests, payload status codes, and server latency for your merchant credentials.</p>
+  </div>
+
+  <div class="logs-header-meta">
+    @if (toastMessage()) {
+      <div class="toast-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>{{ toastMessage() }}</span>
+      </div>
+    }
+
+    <button type="button" class="btn-action-icon" (click)="loadLogs()" [disabled]="isLoading()" title="Refresh API logs">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" [class.animate-spin]="isLoading()"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+      Refresh
+    </button>
+
+    <button type="button" class="btn-action-icon btn-simulate" (click)="simulateLiveCall()" [disabled]="isSimulating()" title="Simulate a real API call">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      {{ isSimulating() ? 'Recording...' : 'Simulate Call' }}
+    </button>
+  </div>
+</div>
+
+<article class="panel">
+  <div class="filter-bar">
+    <div class="filter-left">
+      <div class="search-input-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Filter by endpoint path or ID..."
+          [ngModel]="searchFilter()"
+          (ngModelChange)="searchFilter.set($event)"
+        />
+      </div>
+
+      <select class="filter-select" [ngModel]="selectedMethod()" (ngModelChange)="selectedMethod.set($event)" aria-label="HTTP Method filter">
+        <option value="ALL">All Methods</option>
+        <option value="POST">POST</option>
+        <option value="GET">GET</option>
+        <option value="PUT">PUT</option>
+        <option value="DELETE">DELETE</option>
+      </select>
+
+      <select class="filter-select" [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event)" aria-label="Status filter">
+        <option value="ALL">All Statuses</option>
+        <option value="SUCCESS">2xx Success</option>
+        <option value="ERROR">4xx / 5xx Errors</option>
+      </select>
+    </div>
+
+    <div style="font-size:0.8rem;color:#64748b;font-weight:500">
+      Showing {{ filteredLogs().length }} of {{ logs().length }} live requests
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>HTTP Method</th>
+          <th>Endpoint Path</th>
+          <th>Status</th>
+          <th>Latency</th>
+          <th>Environment</th>
+          <th style="text-align:right">Payload & Response</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (log of filteredLogs(); track log.id) {
+          <tr>
+            <td class="mono">
+              <div style="font-size:0.82rem;font-weight:600;color:#0f172a">{{ log.time }}</div>
+              <div class="muted" style="font-size:0.72rem">{{ log.date }}</div>
+            </td>
+            <td>
+              <span class="method-pill" [attr.data-method]="log.method">
+                {{ log.method }}
+              </span>
+            </td>
+            <td class="mono" style="font-size:0.85rem;color:var(--xpay-navy);font-weight:500">
+              {{ log.endpoint }}
+            </td>
+            <td>
+              <span class="status-badge-live" [class.success]="log.status < 300" [class.error]="log.status >= 400">
+                <span class="status-dot"></span>
+                {{ log.status }} {{ log.statusText }}
+              </span>
+            </td>
+            <td>
+              <span class="mono" style="font-size:0.82rem;color:var(--xpay-text-soft)">{{ log.latency }}</span>
+            </td>
+            <td>
+              <span class="env-chip" style="font-size:0.72rem;padding:2px 8px;border-radius:10px;background:#f1f5f9;color:#475569;font-weight:600">
+                {{ log.environment }}
+              </span>
+            </td>
+            <td style="text-align:right">
+              <button
+                type="button"
+                class="btn-inspect"
+                (click)="toggleExpand(log.id)"
+                [title]="expandedLogId() === log.id ? 'Hide details' : 'Inspect payload and response'">
+                {{ expandedLogId() === log.id ? 'Hide' : 'Inspect' }}
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" [style.transform]="expandedLogId() === log.id ? 'rotate(180deg)' : 'none'"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </td>
+          </tr>
+
+          @if (expandedLogId() === log.id) {
+            <tr>
+              <td colspan="7" style="padding:0">
+                <div class="expanded-drawer">
+                  <div class="payload-card">
+                    <div class="payload-card-head">
+                      <span>HTTP Request Payload</span>
+                      <span class="mono">IP: {{ log.ipAddress }}</span>
+                    </div>
+                    <pre>{{ log.payload }}</pre>
+                  </div>
+
+                  <div class="payload-card">
+                    <div class="payload-card-head">
+                      <span>Server Response Body</span>
+                      <span class="mono">HTTP {{ log.status }}</span>
+                    </div>
+                    <pre>{{ log.response }}</pre>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <div style="font-weight:600;font-size:0.95rem;margin-bottom:4px">No API logs found</div>
+                <div style="font-size:0.82rem;margin-bottom:14px">There are no HTTP requests matching your filter criteria.</div>
+                <button type="button" class="btn-action-icon btn-simulate" (click)="simulateLiveCall()" style="margin:0 auto">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  Simulate Test Request
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</article>

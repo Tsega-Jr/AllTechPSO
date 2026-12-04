@@ -1,0 +1,99 @@
+@if (run(); as r) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span><a routerLink="/reconciliation">Reconciliation</a><span class="sep">/</span><span>Run</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>{{ r.providerCode }} statement · {{ day(r.statementDate) }}</h1>
+      <p>{{ r.merchantId ? merchants.name(r.merchantId) : 'All merchants' }} · {{ day(r.periodStart) }} – {{ day(r.periodEnd) }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/reconciliation">Reconciliation</a>
+      <app-fin-badge [label]="r.status" />
+    </div>
+  </div>
+
+  @if (r.difference !== 0) {
+    <div class="banner" data-tone="warn">Payment's totals and the provider statement differ by {{ money(r.difference, r.currency) }}. Investigate the unmatched lines below.</div>
+  } @else if (r.status === 'matched') {
+    <div class="banner" data-tone="good">Every line on this statement matched an internal record.</div>
+  }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Expected (internal)</span><strong>{{ money(r.expectedAmount, r.currency) }}</strong></div>
+    <div class="fact"><span>Actual (provider)</span><strong>{{ money(r.actualAmount, r.currency) }}</strong></div>
+    <div class="fact"><span>Difference</span><strong [class.num-neg]="r.difference !== 0">{{ money(r.difference, r.currency) }}</strong></div>
+    <div class="fact"><span>Match rate</span><strong>{{ matchRate() }}</strong></div>
+    <div class="fact"><span>Lines</span><strong>{{ r.totalLineItems }}</strong></div>
+    <div class="fact"><span>Matched</span><strong>{{ r.matchedCount }}</strong></div>
+    <div class="fact"><span>Unmatched</span><strong>{{ r.unmatchedCount }}</strong></div>
+    <div class="fact"><span>Missing / duplicate</span><strong>{{ r.missingCount }} / {{ r.duplicateCount }}</strong></div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Line items</h3>
+      <label class="filter-group" style="margin-right: 0">
+        <select [value]="matchFilter()" (change)="matchFilter.set(inputValue($event)); loadItems()">
+          <option value="">All lines</option>
+          @for (m of matchStatuses; track m) { <option [value]="m">{{ humanize(m) }}</option> }
+        </select>
+      </label>
+    </div>
+    <div class="panel-body">
+      @if (items() === null) {
+        <div class="skel-row"></div><div class="skel-row"></div>
+      } @else if (!items()!.length) {
+        <p class="side-note">No lines with this match status.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="proto-table">
+            <thead><tr>
+              <th>Line</th><th>Provider txn</th><th class="num">Provider</th><th class="num">Internal</th><th class="num">Difference</th>
+              <th>Match</th><th>Exception</th><th>Reason / notes</th><th>Approval</th><th></th>
+            </tr></thead>
+            <tbody>
+              @for (e of items(); track e.id) {
+                <tr style="cursor: default">
+                  <td class="mono">{{ shortId(e.id) }}</td>
+                  <td class="mono">{{ e.providerTransactionId || '—' }}</td>
+                  <td class="num">{{ money(e.providerAmount, r.currency) }}</td>
+                  <td class="num">{{ money(e.internalAmount, r.currency) }}</td>
+                  <td class="num" [class.num-neg]="!!e.amountDiscrepancy">{{ money(e.amountDiscrepancy, r.currency) }}</td>
+                  <td><app-fin-badge [label]="e.matchStatus" /></td>
+                  <td><app-fin-badge [label]="e.exceptionStatus" /></td>
+                  <td>{{ e.discrepancyReason || '—' }}@if (e.notes) {<br /><small>{{ e.notes }}</small>}</td>
+                  <td><app-fin-badge [label]="approvalLabel(latestApproval(e.id))" [tone]="approvalTone(latestApproval(e.id))" [raw]="true" /></td>
+                  <td class="row-actions">
+                    @for (a of actionsFor(e); track a.actionType) {
+                      <button class="btn btn-xs btn-primary" type="button" [disabled]="isPending(a)" (click)="ask(a, $event)">
+                        {{ isPending(a) ? 'Pending approval' : a.label }}
+                      </button>
+                    }
+                    @if (latestApproval(e.id); as ap) {
+                      <a class="btn btn-ghost btn-xs" [routerLink]="['/approvals', ap.id]">Approval</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+
+  <p class="side-note">Resolving an exception only records that it was investigated. If the books need correcting, request a ledger adjustment from the <a routerLink="/ledger">Ledger</a>.</p>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Reconciliation" owner="Payment" />
+} @else {
+  <div class="empty-state"><h2>Run not found</h2><p>{{ error() || 'Payment has no reconciliation run with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/reconciliation">Back to reconciliation</a></p></div>
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'" [tone]="a.tone ?? 'primary'"
+                         [busy]="submitting()" (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

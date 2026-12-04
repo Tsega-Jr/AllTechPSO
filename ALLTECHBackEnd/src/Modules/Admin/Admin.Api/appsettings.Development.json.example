@@ -1,0 +1,46 @@
+{
+  "ConnectionStrings": {
+    "AllTechPostgres": "Host=localhost;Port=5432;Database=AllTech;Username=AllTech;Password=AllTech_dev_pw"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:7070",
+      "http://localhost:7071",
+      "http://localhost:7072",
+      "http://localhost:7073",
+      "https://localhost:7076",
+      "http://localhost:7091",
+      "http://localhost:7092",
+      "http://localhost:7093",
+      "http://localhost:7094"
+    ]
+  },
+  "Jwt": {
+    "Issuer": "AllTech-api",
+    "Audience": "AllTech-admin",
+    "TokenSecret": "AllTech-dev-super-secret-jwt-signing-key-32chars-min!",
+    "ExpiryMinutes": 60
+  },
+  "Security": {
+    "MaxLoginAttempts": 5,
+    "LockoutMinutes": 15,
+    "ResetTokenTtlMinutes": 30,
+    "PublicBaseUrl": "http://localhost:7071",
+    "EnforceOriginValidation": false
+  },
+  "Modules": {
+    "PaymentBaseUrl": "http://localhost:7094",
+    "MerchantBaseUrl": "http://localhost:7092",
+    "IdentityBaseUrl": "http://localhost:7091"
+  },
+  "RiskRules": {
+    "PaymentCommandsEnabled": false
+  },
+  "AllowedHosts": "*",
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Information"
+    }
+  }
+}

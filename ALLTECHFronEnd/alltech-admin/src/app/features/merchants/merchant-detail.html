@@ -1,0 +1,1851 @@
+<div class="merchant-detail-container">
+  <!-- Top Navigation & Action Bar -->
+  <div class="detail-top-bar">
+    <div class="top-nav-left">
+      <button class="btn btn-ghost btn-sm back-btn" type="button" (click)="goBack()" title="Back to merchants list">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Merchants</span>
+      </button>
+
+      <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <span class="crumb-link" (click)="goBack()">Merchants</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-current">{{ displayName(profile()) }}</span>
+      </nav>
+    </div>
+
+    <div class="top-actions-right">
+      <button class="btn btn-ghost btn-sm" type="button" (click)="refresh()" [disabled]="loading()" title="Refresh merchant details">
+        <svg [class.spin]="loading()" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      @if (profile() && (canApprove || canEdit) && activeTab() !== 'actions') {
+        <button class="btn btn-gold btn-sm" type="button" (click)="openActionsTab()" title="Open the Actions tab">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Take Action</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading() && !profile()) {
+    <div class="panel loading-panel">
+      <div class="loading-spinner-wrap">
+        <span class="spinner-lg"></span>
+        <p>Loading merchant profile and verified details…</p>
+      </div>
+    </div>
+  }
+
+  <!-- Error State -->
+  @else if (error() && !profile()) {
+    <div class="panel empty-state">
+      <div class="empty-mark">!</div>
+      <h2>Unable to load merchant details</h2>
+      <p>{{ error() }}</p>
+      <div style="margin-top: 18px; display: flex; gap: 10px; justify-content: center;">
+        <button class="btn btn-primary btn-sm" type="button" (click)="refresh()">Retry</button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="goBack()">Return to Merchants</button>
+      </div>
+    </div>
+  }
+
+  <!-- Merchant Content -->
+  @else if (profile(); as m) {
+    <!-- Hero Header Banner Card -->
+    <header class="merchant-hero-card">
+      <div class="hero-left">
+        <div class="hero-avatar">
+          {{ initial(m) }}
+        </div>
+        <div class="hero-titles">
+          <div class="hero-name-row">
+            <h1 class="hero-name">{{ displayName(m) }}</h1>
+            <span class="status-pill hero-status" [attr.data-status]="m.status">{{ m.status }}</span>
+            <span class="status-pill hero-kyb" [attr.data-status]="getKybStatus()">KYB: {{ getKybStatus() }}</span>
+            <span class="status-pill hero-risk" [attr.data-status]="m.riskTier">{{ m.riskTier }} Risk</span>
+          </div>
+
+          <div class="hero-meta-row">
+            @if (m.tradingName && m.tradingName !== m.legalName) {
+              <span class="meta-item trading-name" title="Trading name / DBA">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                DBA: {{ m.tradingName }}
+              </span>
+            }
+
+            <span class="meta-item entity-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              {{ m.legalEntityType }}
+            </span>
+
+            <span class="meta-item country-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              {{ m.country || 'ET' }}
+            </span>
+
+            @if (m.website) {
+              <a class="meta-item website-link" [href]="m.website" target="_blank" rel="noopener noreferrer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                <span>{{ m.website }}</span>
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="id-badge-card" (click)="copyToClipboard(m.id, 'Merchant ID')" title="Click to copy Merchant ID">
+          <span class="id-label">MERCHANT ID</span>
+          <div class="id-value-row">
+            <span class="id-code mono">{{ m.id }}</span>
+            <button class="id-copy-btn" type="button" aria-label="Copy ID">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-meta-secondary">
+          <span class="meta-date">Created: {{ fmtDateOnly(m.createdAtUtc) }}</span>
+          @if (m.hierarchy.parentMerchantName) {
+            <span class="meta-parent" title="Parent Organization">
+              Parent: <strong>{{ m.hierarchy.parentMerchantName }}</strong>
+            </span>
+          }
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs Bar -->
+    <nav class="detail-tabs-bar" role="tablist">
+      @for (tab of tabs; track tab.id) {
+        <button
+          class="nav-tab-btn"
+          [class.active]="activeTab() === tab.id"
+          (click)="setTab(tab.id)"
+          role="tab"
+          [attr.aria-selected]="activeTab() === tab.id"
+          type="button">
+          @if (tab.id === 'overview') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          } @else if (tab.id === 'users') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          } @else if (tab.id === 'transactions') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          } @else if (tab.id === 'finance') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01"/><path d="M17 12h.01"/><path d="M7 12h.01"/></svg>
+          } @else if (tab.id === 'integration') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          } @else if (tab.id === 'history') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+          } @else if (tab.id === 'review') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          } @else if (tab.id === 'actions') {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          }
+
+          <span>{{ tab.label }}</span>
+
+          @if (tab.id === 'users' && opsUsers().length > 0) {
+            <span class="tab-badge">{{ opsUsers().length }}</span>
+          } @else if (tab.id === 'finance' && financePayouts().length + financeRefunds().length > 0) {
+            <span class="tab-badge">{{ financePayouts().length + financeRefunds().length }}</span>
+          } @else if (tab.id === 'transactions' && (txPage()?.totalCount ?? 0) > 0) {
+            <span class="tab-badge">{{ txPage()?.totalCount }}</span>
+          } @else if (tab.id === 'history' && auditHistory().length > 0) {
+            <span class="tab-badge">{{ auditHistory().length }}</span>
+          } @else if (tab.id === 'review' && documents().length > 0) {
+            <span class="tab-badge">{{ documents().length }} docs</span>
+          }
+        </button>
+      }
+    </nav>
+
+    <!-- Tab Loading Overlay Indicator -->
+    @if (tabLoading()) {
+      <div class="tab-loading-bar"><span class="tab-loading-pulse"></span></div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: OVERVIEW -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'overview') {
+      <div class="tab-content-pane fade-in">
+        <div class="dashboard-grid">
+          <!-- Card 1: Identity & Legal Entity Profile -->
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
+                </div>
+                <h3>Identity & Legal Profile</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <dl class="data-sheet">
+                <div class="data-row">
+                  <dt>Legal Name</dt>
+                  <dd class="fw-semibold">{{ m.legalName ?? m.name }}</dd>
+                </div>
+                <div class="data-row">
+                  <dt>Trading Name</dt>
+                  <dd>{{ m.tradingName ?? '—' }}</dd>
+                </div>
+                <div class="data-row">
+                  <dt>Entity Type</dt>
+                  <dd><span class="meta-pill">{{ m.legalEntityType }}</span></dd>
+                </div>
+                <div class="data-row">
+                  <dt>Registration No.</dt>
+                  <dd class="mono-value">
+                    <span>{{ m.registrationNumber ?? '—' }}</span>
+                    @if (m.registrationNumber) {
+                      <button class="mini-copy-btn" type="button" (click)="copyToClipboard(m.registrationNumber, 'Registration Number')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                    }
+                  </dd>
+                </div>
+                <div class="data-row">
+                  <dt>Business Sector</dt>
+                  <dd>{{ m.businessSector ?? '—' }}</dd>
+                </div>
+                <div class="data-row">
+                  <dt>Country</dt>
+                  <dd>{{ m.country || '—' }}</dd>
+                </div>
+                <div class="data-row">
+                  <dt>Website</dt>
+                  <dd>
+                    @if (m.website) {
+                      <a class="external-link" [href]="m.website" target="_blank" rel="noopener">
+                        {{ m.website }}
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                      </a>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <!-- Card 2: Financial & Tax Identifiers -->
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <h3>Tax & Currencies</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <dl class="data-sheet">
+                <div class="data-row">
+                  <dt>Tax ID (TIN)</dt>
+                  <dd class="mono-value">
+                    <span class="highlight-mono">{{ m.tin ?? '—' }}</span>
+                    @if (m.tin) {
+                      <button class="mini-copy-btn" type="button" (click)="copyToClipboard(m.tin, 'TIN')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                    }
+                  </dd>
+                </div>
+                <div class="data-row">
+                  <dt>Default Currency</dt>
+                  <dd><span class="currency-tag">{{ m.defaultCurrency }}</span></dd>
+                </div>
+                <div class="data-row">
+                  <dt>Settlement Currency</dt>
+                  <dd><span class="currency-tag">{{ m.settlementCurrency }}</span></dd>
+                </div>
+                <div class="data-row">
+                  <dt>Merchant ID</dt>
+                  <dd class="mono-value">
+                    <span class="id-truncate" [title]="m.id">{{ m.id }}</span>
+                    <button class="mini-copy-btn" type="button" (click)="copyToClipboard(m.id, 'Merchant ID')">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <!-- Card 3: Contact & Physical Address -->
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <h3>Contact & Address</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <dl class="data-sheet">
+                <div class="data-row">
+                  <dt>Support Email</dt>
+                  <dd class="mono-value">
+                    @if (m.maskedSupportEmail) {
+                      <a class="contact-link" [href]="'mailto:' + m.maskedSupportEmail">{{ m.maskedSupportEmail }}</a>
+                      <button class="mini-copy-btn" type="button" (click)="copyToClipboard(m.maskedSupportEmail, 'Support Email')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </dd>
+                </div>
+                <div class="data-row">
+                  <dt>Support Phone</dt>
+                  <dd class="mono-value">
+                    @if (m.maskedSupportPhone) {
+                      <a class="contact-link" [href]="'tel:' + m.maskedSupportPhone">{{ m.maskedSupportPhone }}</a>
+                      <button class="mini-copy-btn" type="button" (click)="copyToClipboard(m.maskedSupportPhone, 'Support Phone')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </dd>
+                </div>
+                <div class="data-row">
+                  <dt>Physical Address</dt>
+                  <dd class="address-box">{{ m.physicalAddress ?? '—' }}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <!-- Card 4: Lifecycle Milestones -->
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+                </div>
+                <h3>Lifecycle Dates</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <div class="lifecycle-timeline">
+                <div class="milestone-item" [class.done]="m.createdAtUtc">
+                  <div class="m-dot done"></div>
+                  <div class="m-content">
+                    <span class="m-title">Account Created</span>
+                    <span class="m-time">{{ fmtDate(m.createdAtUtc) }}</span>
+                  </div>
+                </div>
+
+                <div class="milestone-item" [class.done]="m.activatedAtUtc">
+                  <div class="m-dot" [class.done]="m.activatedAtUtc"></div>
+                  <div class="m-content">
+                    <span class="m-title">Activated</span>
+                    <span class="m-time">{{ m.activatedAtUtc ? fmtDate(m.activatedAtUtc) : 'Not yet activated' }}</span>
+                  </div>
+                </div>
+
+                @if (m.suspendedAtUtc) {
+                  <div class="milestone-item warning">
+                    <div class="m-dot warn"></div>
+                    <div class="m-content">
+                      <span class="m-title">Suspended</span>
+                      <span class="m-time">{{ fmtDate(m.suspendedAtUtc) }}</span>
+                    </div>
+                  </div>
+                }
+
+                @if (m.closedAtUtc) {
+                  <div class="milestone-item danger">
+                    <div class="m-dot danger"></div>
+                    <div class="m-content">
+                      <span class="m-title">Closed</span>
+                      <span class="m-time">{{ fmtDate(m.closedAtUtc) }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5: Risk Flags & Risk Assessment -->
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <h3>Risk & Compliance Flags</h3>
+              </div>
+              <span class="status-pill" [attr.data-status]="m.riskTier">{{ m.riskTier }} Tier</span>
+            </div>
+            <div class="info-card-body">
+              <!-- No owner module serves merchant risk flags yet; never imply "no flags". -->
+              <app-owner-unavailable
+                feature="Merchant risk flags"
+                owner="Merchant"
+                needs="a staff endpoint listing a merchant's active risk and compliance flags"
+                [compact]="true" />
+            </div>
+          </div>
+
+          <!-- Card 6: Corporate Hierarchy -->
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="2" y="15" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/><path d="M5 15v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><line x1="12" y1="9" x2="12" y2="15"/></svg>
+                </div>
+                <h3>Merchant Hierarchy</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <div class="hierarchy-tree">
+                <div class="hierarchy-section">
+                  <span class="tree-label">PARENT MERCHANT</span>
+                  <div class="tree-node parent-node">
+                    <span class="node-icon">🏢</span>
+                    <span class="node-text">{{ m.hierarchy.parentMerchantName ?? 'None (Root Entity)' }}</span>
+                    @if (m.hierarchy.parentMerchantId) {
+                      <span class="node-sub mono">{{ m.hierarchy.parentMerchantId }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="hierarchy-section">
+                  <span class="tree-label">CHILD MERCHANTS ({{ m.hierarchy.childMerchants.length }})</span>
+                  @if (m.hierarchy.childMerchants.length === 0) {
+                    <p class="muted small-note">No branch or child merchants under this account.</p>
+                  } @else {
+                    <div class="children-list">
+                      @for (c of m.hierarchy.childMerchants; track c.id) {
+                        <div class="child-node-item">
+                          <div class="child-info">
+                            <span class="child-name">{{ c.name }}</span>
+                            <span class="child-sub muted">{{ c.relationship }}</span>
+                          </div>
+                          <span class="status-pill" [attr.data-status]="c.status">{{ c.status }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: USERS -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'users') {
+      <div class="tab-content-pane fade-in">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Operations & Staff Users</h3>
+              <p class="panel-note">Authorized staff members and account operators with operational access.</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Contact Email</th>
+                  <th>Phone</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of opsUsers(); track u.id) {
+                  <tr>
+                    <td>
+                      <div class="person">
+                        <div class="avatar">{{ u.fullName ? u.fullName.charAt(0).toUpperCase() : 'U' }}</div>
+                        <div>
+                          <div class="person-name">{{ u.fullName }}</div>
+                          <div class="person-sub mono">{{ u.id }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span class="meta-pill">{{ u.role }}</span></td>
+                    <td class="mono">{{ u.maskedEmail }}</td>
+                    <td class="mono">{{ u.maskedPhone }}</td>
+                    <td><span class="status-pill" [attr.data-status]="u.status">{{ u.status }}</span></td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">
+                      <div class="empty-inline">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="empty-icon"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        <span>No operational staff users found for this merchant.</span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: TRANSACTIONS -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'transactions') {
+      <div class="tab-content-pane fade-in">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Transactions</h3>
+              <p class="panel-note">Newest first. Open a row to see attempts, ledger entries, timeline and refunds on the Transactions page.</p>
+            </div>
+            @if (canViewPayments) {
+              <div class="tx-toolbar">
+                <select class="tx-filter" aria-label="Filter by status" [value]="txStatus()" (change)="setTxStatus(valueOf($event))" [disabled]="txLoading()">
+                  <option value="">All statuses</option>
+                  @for (s of transactionStatuses; track s) { <option [value]="s">{{ s | titlecase }}</option> }
+                </select>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="openTransaction()">View all in Transactions</button>
+              </div>
+            }
+          </div>
+
+          @if (!canViewPayments) {
+            <p class="panel-note tx-pad">You need the <span class="mono">payments.view</span> permission to see this merchant's transactions.</p>
+          } @else if (txUnavailable()) {
+            <app-owner-unavailable
+              feature="Merchant transactions"
+              owner="Payment"
+              needs="the admin transaction list"
+              [compact]="true" />
+          } @else if (txError()) {
+            <p class="alert-box tx-pad">{{ txError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Reference</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Amount</th>
+                    <th>Refunded</th>
+                    <th>Fee</th>
+                    <th>Provider</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (txLoading() && !txPage()) {
+                    <tr><td colspan="8"><div class="empty-inline"><span>Loading transactions…</span></div></td></tr>
+                  } @else {
+                    @for (tx of txPage()?.items ?? []; track tx.id) {
+                      <tr class="row-link" (click)="openTransaction(tx)" [title]="'Open transaction ' + tx.id">
+                        <td class="muted">{{ fmtDate(tx.createdAtUtc) }}</td>
+                        <td>
+                          <div class="mono">{{ tx.providerReference || tx.id.slice(0, 8) }}</div>
+                          @if (tx.description) { <div class="person-sub">{{ tx.description }}</div> }
+                        </td>
+                        <td>{{ tx.type | titlecase }}</td>
+                        <td><span class="status-pill" [attr.data-status]="tx.status">{{ tx.status }}</span></td>
+                        <td class="fw-bold">{{ fmtMoney(tx.amount, tx.currency) }}</td>
+                        <td>{{ tx.amountRefunded ? fmtMoney(tx.amountRefunded, tx.currency) : '—' }}</td>
+                        <td>{{ fmtMoney(tx.feeAmount, tx.currency) }}</td>
+                        <td>{{ tx.provider || '—' }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="8">
+                          <div class="empty-inline">
+                            <span>{{ txStatus() ? 'No transactions with this status for this merchant.' : 'No transactions for this merchant yet.' }}</span>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (txPage(); as pg) {
+              @if (pg.totalPages > 1) {
+                <div class="tx-pager">
+                  <span class="muted">Page {{ pg.page }} of {{ pg.totalPages }} · {{ pg.totalCount | number }} transactions</span>
+                  <div class="tx-pager-buttons">
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="txGoToPage(txPageNumber() - 1)" [disabled]="txLoading() || txPageNumber() <= 1">Previous</button>
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="txGoToPage(txPageNumber() + 1)" [disabled]="txLoading() || txPageNumber() >= pg.totalPages">Next</button>
+                  </div>
+                </div>
+              }
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: FINANCE (Payment reads) -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'finance') {
+      <div class="tab-content-pane fade-in">
+        <div class="dashboard-grid finance-metric-grid">
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01"/></svg>
+                </div>
+                <h3>Available balance</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              @if (financeBalanceError()) {
+                <p class="alert-box">{{ financeBalanceError() }}</p>
+              } @else {
+                <p class="finance-metric">{{ fmtEtb(financeBalance()?.availableBalance, financeBalance()?.currency || 'ETB') }}</p>
+                <p class="panel-note">Ledger available balance for this merchant. Credits {{ fmtEtb(financeBalance()?.totalCredits) }} · Debits {{ fmtEtb(financeBalance()?.totalDebits) }} · Settled {{ financeBalance()?.totalSettledTransactions ?? 0 }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <h3>Gross processed</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              @if (financeSummaryError()) {
+                <p class="alert-box">{{ financeSummaryError() }}</p>
+              } @else {
+                <p class="finance-metric">{{ fmtEtb(financeSummary()?.grossProcessedVolume, financeSummary()?.currency || 'ETB') }}</p>
+                <p class="panel-note">{{ fmtDate(financeSummary()?.fromUtc) }} – {{ fmtDate(financeSummary()?.toUtc) }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title"><h3>Platform fees</h3></div>
+            </div>
+            <div class="info-card-body">
+              @if (financeSummaryError()) {
+                <p class="alert-box">{{ financeSummaryError() }}</p>
+              } @else {
+                <p class="finance-metric">{{ fmtEtb(financeSummary()?.totalPlatformFees, financeSummary()?.currency || 'ETB') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title"><h3>Net settled</h3></div>
+            </div>
+            <div class="info-card-body">
+              @if (financeSummaryError()) {
+                <p class="alert-box">{{ financeSummaryError() }}</p>
+              } @else {
+                <p class="finance-metric">{{ fmtEtb(financeSummary()?.netSettledAmount, financeSummary()?.currency || 'ETB') }}</p>
+                <p class="panel-note">Gross minus fees. Refunds are not subtracted here.</p>
+              }
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title"><h3>Refunded</h3></div>
+            </div>
+            <div class="info-card-body">
+              @if (financeSummaryError()) {
+                <p class="alert-box">{{ financeSummaryError() }}</p>
+              } @else {
+                <p class="finance-metric">{{ fmtEtb(financeSummary()?.totalRefundedAmount, financeSummary()?.currency || 'ETB') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title"><h3>Counts</h3></div>
+            </div>
+            <div class="info-card-body">
+              @if (financeSummaryError()) {
+                <p class="alert-box">{{ financeSummaryError() }}</p>
+              } @else {
+                <dl class="data-sheet">
+                  <div class="data-row"><dt>Succeeded</dt><dd>{{ financeSummary()?.successfulCount ?? 0 }}</dd></div>
+                  <div class="data-row"><dt>Failed</dt><dd>{{ financeSummary()?.failedCount ?? 0 }}</dd></div>
+                  <div class="data-row"><dt>Refunds</dt><dd>{{ financeSummary()?.refundCount ?? 0 }}</dd></div>
+                </dl>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Provider breakdown</h3>
+            <p class="panel-note">From the merchant summary. Volume and fees in ETB minor units ÷ 100.</p>
+          </div>
+          @if (financeSummaryError()) {
+            <p class="alert-box">{{ financeSummaryError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Provider</th>
+                    <th>Volume</th>
+                    <th>Fees</th>
+                    <th>Transactions</th>
+                    <th>Share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of financeSummary()?.providerBreakdown ?? []; track row.providerCode) {
+                    <tr>
+                      <td class="fw-semibold">{{ row.providerCode }}</td>
+                      <td>{{ fmtEtb(row.volume) }}</td>
+                      <td>{{ fmtEtb(row.feeAmount) }}</td>
+                      <td>{{ row.transactionCount }}</td>
+                      <td>{{ row.percentageShare | number:'1.1-1' }}%</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No provider volume in this summary range.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Ledger entries</h3>
+            <p class="panel-note">Payment ledger for merchant {{ merchantId() }}.</p>
+          </div>
+          @if (financeEntriesError()) {
+            <p class="alert-box">{{ financeEntriesError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Type</th>
+                    <th>Account</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of financeEntries(); track entry.id) {
+                    <tr>
+                      <td class="muted">{{ fmtDate(entry.createdAtUtc) }}</td>
+                      <td><span class="meta-pill">{{ entry.entryType }}</span></td>
+                      <td>{{ entry.accountType }}</td>
+                      <td class="fw-bold">{{ fmtEtb(entry.amount, entry.currency) }}</td>
+                      <td class="muted">{{ entry.description || '—' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No ledger entries for this merchant.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Refunds</h3>
+          </div>
+          @if (financeRefundsError()) {
+            <p class="alert-box">{{ financeRefundsError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                    <th>Intent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (refund of financeRefunds(); track refund.id) {
+                    <tr>
+                      <td class="muted">{{ fmtDate(refund.createdAtUtc) }}</td>
+                      <td class="fw-bold">{{ fmtEtb(refund.amount, refund.currency) }}</td>
+                      <td><span class="status-pill" [attr.data-status]="refund.status">{{ refund.status }}</span></td>
+                      <td>{{ refund.reason || '—' }}</td>
+                      <td class="mono">{{ refund.paymentIntentId }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No refunds for this merchant.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Payouts</h3>
+            <p class="panel-note">Open a row to load the payout record. Read-only.</p>
+          </div>
+          @if (financePayoutsError()) {
+            <p class="alert-box">{{ financePayoutsError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Destination</th>
+                    <th>Hold</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (payout of financePayouts(); track payout.id) {
+                    <tr class="row-link" [class.selected]="selectedPayout()?.id === payout.id" (click)="openPayout(payout.id)">
+                      <td class="muted">{{ fmtDate(payout.createdAtUtc) }}</td>
+                      <td class="fw-bold">{{ fmtEtb(payout.amount, payout.currency) }}</td>
+                      <td><span class="status-pill" [attr.data-status]="payout.status">{{ payout.status }}</span></td>
+                      <td>{{ payout.destinationType || '—' }} {{ payout.destinationRef || '' }}</td>
+                      <td>{{ payout.requiresComplianceHold ? 'Yes' : 'No' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No payouts for this merchant.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (payoutDetailBusy() || selectedPayout() || selectedPayoutError()) {
+            <div class="finance-detail-panel">
+              <div class="panel-head flex-between">
+                <h3>Payout detail</h3>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="closePayout()">Close</button>
+              </div>
+              @if (payoutDetailBusy()) {
+                <p class="panel-note">Loading payout…</p>
+              }
+              @if (selectedPayoutError()) {
+                <p class="alert-box">{{ selectedPayoutError() }}</p>
+              }
+              @if (selectedPayout(); as payout) {
+                <dl class="data-sheet">
+                  <div class="data-row"><dt>Id</dt><dd class="mono">{{ payout.id }}</dd></div>
+                  <div class="data-row"><dt>Amount</dt><dd>{{ fmtEtb(payout.amount, payout.currency) }}</dd></div>
+                  <div class="data-row"><dt>Status</dt><dd>{{ payout.status }}</dd></div>
+                  <div class="data-row"><dt>Destination</dt><dd>{{ payout.destinationType || '—' }} / {{ payout.destinationRef || '—' }}</dd></div>
+                  <div class="data-row"><dt>Bank file</dt><dd>{{ payout.bankFileReference || '—' }}</dd></div>
+                  <div class="data-row"><dt>Cutoff</dt><dd>{{ fmtDate(payout.cutoffTime) }}</dd></div>
+                  <div class="data-row"><dt>Failure</dt><dd>{{ payout.failureReason || '—' }}</dd></div>
+                  <div class="data-row"><dt>Updated</dt><dd>{{ fmtDate(payout.updatedAtUtc) }}</dd></div>
+                </dl>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Velocity</h3>
+          </div>
+          @if (financeVelocityError()) {
+            <p class="alert-box">{{ financeVelocityError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Key</th>
+                    <th>Window start</th>
+                    <th>Window (s)</th>
+                    <th>Count</th>
+                    <th>Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of financeVelocity(); track row.id) {
+                    <tr>
+                      <td class="mono">{{ row.counterKey }}</td>
+                      <td class="muted">{{ fmtDate(row.windowStart) }}</td>
+                      <td>{{ row.windowSeconds }}</td>
+                      <td>{{ row.countValue }}</td>
+                      <td>{{ fmtEtb(row.amountValue) }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No velocity counters for this merchant.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Risk rules</h3>
+            <p class="panel-note">Global rules and rules assigned to this merchant.</p>
+          </div>
+          @if (financeRulesError()) {
+            <p class="alert-box">{{ financeRulesError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Action</th>
+                    <th>Status</th>
+                    <th>Scope</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (rule of financeRules(); track rule.id) {
+                    <tr>
+                      <td class="fw-semibold">{{ rule.name }}</td>
+                      <td>{{ rule.ruleType }}</td>
+                      <td>{{ rule.action }}</td>
+                      <td><span class="status-pill" [attr.data-status]="rule.status">{{ rule.status }}</span></td>
+                      <td>{{ rule.merchantId ? 'Merchant' : 'Global' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No risk rules apply to this merchant.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Reconciliation statements</h3>
+            <p class="panel-note">Statements for this merchant. Open a row for exceptions. Read-only.</p>
+          </div>
+          @if (financeStatementsError()) {
+            <p class="alert-box">{{ financeStatementsError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Provider</th>
+                    <th>Claimed</th>
+                    <th>Status</th>
+                    <th>Matched / unmatched</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of financeStatements(); track row.id) {
+                    <tr class="row-link" [class.selected]="selectedStatement()?.id === row.id" (click)="openStatement(row.id)">
+                      <td class="muted">{{ fmtDateOnly(row.statementDate) }}</td>
+                      <td>{{ row.providerCode }}</td>
+                      <td class="fw-bold">{{ fmtEtb(row.totalAmountClaimed, row.currency) }}</td>
+                      <td><span class="status-pill" [attr.data-status]="row.status">{{ row.status }}</span></td>
+                      <td>{{ row.matchedCount }} / {{ row.unmatchedCount }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline"><span>No reconciliation statements for this merchant.</span></div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (statementDetailBusy() || selectedStatement() || statementDetailError()) {
+            <div class="finance-detail-panel">
+              <div class="panel-head flex-between">
+                <h3>Statement &amp; exceptions</h3>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="closeStatement()">Close</button>
+              </div>
+              @if (statementDetailBusy()) {
+                <p class="panel-note">Loading statement…</p>
+              }
+              @if (statementDetailError()) {
+                <p class="alert-box">{{ statementDetailError() }}</p>
+              }
+              @if (selectedStatement(); as stmt) {
+                <dl class="data-sheet">
+                  <div class="data-row"><dt>Id</dt><dd class="mono">{{ stmt.id }}</dd></div>
+                  <div class="data-row"><dt>Period</dt><dd>{{ fmtDateOnly(stmt.periodStart) }} – {{ fmtDateOnly(stmt.periodEnd) }}</dd></div>
+                  <div class="data-row"><dt>Claimed</dt><dd>{{ fmtEtb(stmt.totalAmountClaimed, stmt.currency) }}</dd></div>
+                  <div class="data-row"><dt>Fees claimed</dt><dd>{{ fmtEtb(stmt.totalFeesClaimed, stmt.currency) }}</dd></div>
+                  <div class="data-row"><dt>Line items</dt><dd>{{ stmt.totalLineItems }}</dd></div>
+                  <div class="data-row"><dt>Disputed</dt><dd>{{ stmt.disputedCount }}</dd></div>
+                </dl>
+              }
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Provider txn</th>
+                      <th>Amount</th>
+                      <th>Match</th>
+                      <th>Exception</th>
+                      <th>Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of statementExceptions(); track item.id) {
+                      <tr>
+                        <td class="mono">{{ item.providerTransactionId }}</td>
+                        <td>{{ fmtEtb(item.providerAmount, item.currency) }}</td>
+                        <td>{{ item.matchStatus }}</td>
+                        <td>{{ item.exceptionStatus || '—' }}</td>
+                        <td>{{ item.discrepancyReason || item.notes || '—' }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="5">
+                          <div class="empty-inline"><span>No exceptions on this statement.</span></div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 5: INTEGRATION -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'integration') {
+      <div class="tab-content-pane fade-in">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Provider integrations</h3>
+              <p class="panel-note">Payment provider integrations configured for this merchant (Payment module). Read-only.</p>
+            </div>
+          </div>
+
+          @if (!canViewProviders) {
+            <p class="panel-note tx-pad">You need the <span class="mono">providers.view</span> permission to see this merchant's provider integrations.</p>
+          } @else if (integrationsUnavailable()) {
+            <app-owner-unavailable
+              feature="Provider integrations"
+              owner="Payment"
+              needs="the admin merchant-integrations list"
+              [compact]="true" />
+          } @else if (integrationsError()) {
+            <p class="alert-box tx-pad">{{ integrationsError() }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Environment</th>
+                    <th>Status</th>
+                    <th>Payment methods</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (integrationsLoading()) {
+                    <tr><td colspan="4"><div class="empty-inline"><span>Loading provider integrations…</span></div></td></tr>
+                  } @else {
+                    @for (pi of providerIntegrations(); track pi.id) {
+                      <tr>
+                        <td>
+                          <div class="person-name">{{ pi.name }}</div>
+                          <div class="person-sub mono">{{ pi.id }}</div>
+                        </td>
+                        <td><span class="meta-pill">{{ pi.environment }}</span></td>
+                        <td><span class="status-pill" [attr.data-status]="pi.status">{{ pi.status }}</span></td>
+                        <td>
+                          @for (method of paymentMethodList(pi.paymentMethods); track method) {
+                            <span class="meta-pill method-chip">{{ method }}</span>
+                          } @empty {
+                            <span class="muted">—</span>
+                          }
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="4">
+                          <div class="empty-inline"><span>No provider integrations configured for this merchant.</span></div>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m21 2-2 2m-6 6 7 7-4 4-7-7m2-2L9 9a3 3 0 0 0-4.24 0L2 11.76a3 3 0 0 0 0 4.24L4.76 18.76a3 3 0 0 0 4.24 0L11.76 16a3 3 0 0 0 0-4.24L9 9"/></svg>
+                </div>
+                <h3>API keys</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <app-owner-unavailable
+                feature="Merchant API keys"
+                owner="Merchant"
+                needs="a staff read endpoint for a merchant's API keys (masked, never the secret)"
+                [compact]="true" />
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-header">
+              <div class="card-icon-title">
+                <div class="icon-circle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </div>
+                <h3>Webhook endpoints</h3>
+              </div>
+            </div>
+            <div class="info-card-body">
+              <app-owner-unavailable
+                feature="Merchant webhook endpoints"
+                owner="Merchant"
+                needs="a staff read endpoint for a merchant's webhook endpoints and delivery status (without signing secrets)"
+                [compact]="true" />
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 5: HISTORY -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'history') {
+      <div class="tab-content-pane fade-in">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Admin activity</h3>
+              <p class="panel-note">Admin-side audit trail for this merchant (approvals, fee changes and other staff actions), newest first.</p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            @if (!canViewAudit) {
+              <p class="panel-note">You need the <span class="mono">audit.view</span> permission to see this merchant's admin activity.</p>
+            } @else if (historyError()) {
+              <p class="alert-box">{{ historyError() }}</p>
+            } @else if (historyLoading()) {
+              <p class="muted">Loading admin activity…</p>
+            } @else {
+              <ul class="timeline modern-timeline">
+                @for (h of auditHistory(); track h.id) {
+                  <li class="timeline-event">
+                    <div class="tl-dot"></div>
+                    <div class="tl-body">
+                      <div class="tl-header-row">
+                        <span class="tl-action-badge">{{ h.action }}</span>
+                        <span class="meta-pill">{{ h.sourceModule }}</span>
+                        <span class="tl-actor muted">by {{ auditActor(h) }}</span>
+                        <span class="tl-time mono">{{ fmtDate(h.occurredAtUtc) }}</span>
+                      </div>
+                      <div class="tl-note">
+                        <span class="status-pill" [attr.data-status]="h.outcome">{{ h.outcome }}</span>
+                        @if (h.reasonText) { <span> {{ h.reasonText }}</span> }
+                        @if (h.entityType) { <span class="muted"> · {{ h.entityType }}</span> }
+                      </div>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="timeline-event empty">
+                    <div class="tl-body">
+                      <p class="muted">No admin activity recorded for this merchant.</p>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <app-owner-unavailable
+          feature="Merchant lifecycle history"
+          owner="Merchant"
+          needs="a staff endpoint for the merchant's own audit log (submission, review, approval, suspension…)"
+          [compact]="true" />
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 6: REVIEW & KYB -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'review') {
+      <div class="tab-content-pane fade-in">
+        @if (review(); as r) {
+          <!-- KYB Progress Banner Card -->
+          <div class="kyb-summary-card">
+            <div class="kyb-left-metric">
+              <div class="kyb-badge-wrap">
+                <span class="status-pill kyb-status-badge" [attr.data-status]="r.checklist.verificationStatus">
+                  {{ r.checklist.verificationStatus }}
+                </span>
+              </div>
+              <div class="kyb-metric-texts">
+                <h4>KYB Document Verification Progress</h4>
+                <p>{{ r.checklist.verifiedCount }} of {{ r.checklist.totalRequired }} required documents verified ({{ r.checklist.uploadedCount }} uploaded)</p>
+              </div>
+            </div>
+
+            <div class="kyb-progress-wrap">
+              <div class="kyb-progress-bar">
+                <div class="kyb-progress-fill" [style.width.%]="r.checklist.totalRequired > 0 ? (r.checklist.verifiedCount / r.checklist.totalRequired * 100) : 0"></div>
+              </div>
+              <span class="kyb-progress-pct mono">
+                {{ r.checklist.totalRequired > 0 ? ((r.checklist.verifiedCount / r.checklist.totalRequired * 100) | number:'1.0-0') : 0 }}%
+              </span>
+            </div>
+          </div>
+
+          <!-- Document Verification Section -->
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Compliance Documents</h3>
+                <p class="panel-note">Verify and manage identity, licensing, and corporate documentation.</p>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Status</th>
+                    <th>Scan Status</th>
+                    <th>Upload / Review Dates</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (doc of documents(); track doc.id) {
+                    <tr>
+                      <td>
+                        <div class="doc-cell">
+                          <div class="doc-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                          </div>
+                          <div>
+                            <div class="doc-title">{{ doc.documentTitle || doc.documentType }}</div>
+                            <div class="doc-file mono muted">
+                              {{ doc.fileName ?? '—' }}
+                              @if (doc.fileSizeBytes) { · {{ fmtFileSize(doc.fileSizeBytes) }} }
+                            </div>
+                            @if (doc.remark) {
+                              <div class="doc-remark">{{ doc.remark }}</div>
+                            }
+                            @if (doc.rejectionReason) {
+                              <div class="doc-rejection">Rejected: {{ doc.rejectionReason }}</div>
+                            }
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="status-pill" [attr.data-status]="doc.status">{{ doc.status }}</span></td>
+                      <td><span class="meta-pill" [attr.data-status]="doc.scanStatus">{{ doc.scanStatus }}</span></td>
+                      <td class="muted date-cell">
+                        <div>Uploaded: {{ fmtDateOnly(doc.uploadedAtUtc) }}</div>
+                        @if (doc.reviewedAtUtc) { <div>Reviewed: {{ fmtDateOnly(doc.reviewedAtUtc) }}</div> }
+                        @if (doc.expiresAtUtc) { <div>Expires: {{ fmtDateOnly(doc.expiresAtUtc) }}</div> }
+                      </td>
+                      <td class="num row-actions">
+                        <button class="btn btn-ghost btn-xs" type="button" title="View Document" [disabled]="openBusy() === doc.id" (click)="openDocument(doc)">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                          <span>Open</span>
+                        </button>
+
+                        @if (canApprove) {
+                          <button class="btn btn-primary btn-xs verify-btn" type="button" title="Verify Document" [disabled]="verifyBusy() === doc.id || doc.status === MerchantDocumentStatus.Verified" (click)="verifyDocument(doc, DocumentVerificationVerdict.Verified)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>Verify</span>
+                          </button>
+
+                          <button class="btn btn-danger btn-xs" type="button" title="Reject Document" [disabled]="verifyBusy() === doc.id || doc.status === MerchantDocumentStatus.Rejected" (click)="verifyDocument(doc, DocumentVerificationVerdict.Rejected)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <span>Reject</span>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-inline">
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="empty-icon"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                          <span>No documents submitted yet.</span>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Beneficial Owners & Representatives Grid -->
+          <div class="dashboard-grid">
+            <!-- Beneficial Owners -->
+            <div class="info-card">
+              <div class="info-card-header">
+                <div class="card-icon-title">
+                  <div class="icon-circle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </div>
+                  <h3>Beneficial Owners</h3>
+                </div>
+              </div>
+              <div class="info-card-body">
+                @if (r.beneficialOwners.length === 0) {
+                  <p class="muted">No beneficial owners on file.</p>
+                } @else {
+                  <div class="people-card-list">
+                    @for (o of r.beneficialOwners; track o.id) {
+                      <div class="person-sub-card">
+                        <div class="person-top">
+                          <span class="p-name">{{ o.fullName }}</span>
+                          @if (o.isPep) {
+                            <span class="status-pill pep-pill" data-status="critical">PEP</span>
+                          }
+                        </div>
+                        <div class="p-meta">
+                          <span>Ownership: <strong>{{ o.ownershipPercentage ?? '—' }}%</strong></span>
+                          <span>Nationality: {{ o.nationality ?? '—' }}</span>
+                          <span>ID: {{ o.idType ?? '—' }}</span>
+                          <span>DOB: {{ fmtDateOnly(o.dateOfBirth) }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Representatives -->
+            <div class="info-card">
+              <div class="info-card-header">
+                <div class="card-icon-title">
+                  <div class="icon-circle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </div>
+                  <h3>Legal Representatives</h3>
+                </div>
+              </div>
+              <div class="info-card-body">
+                @if (r.representatives.length === 0) {
+                  <p class="muted">No representatives registered.</p>
+                } @else {
+                  <div class="people-card-list">
+                    @for (rep of r.representatives; track rep.userId) {
+                      <div class="person-sub-card">
+                        <div class="person-top">
+                          <span class="p-name">{{ rep.fullName }}</span>
+                          <span class="status-pill" [attr.data-status]="rep.status">{{ rep.status }}</span>
+                        </div>
+                        <div class="p-meta">
+                          <span class="mono">{{ rep.maskedEmail }}</span>
+                          <span class="mono">{{ rep.maskedPhone }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Settlement Account & Review Notes Grid -->
+          <div class="dashboard-grid">
+            <!-- Settlement Account -->
+            <div class="info-card">
+              <div class="info-card-header">
+                <div class="card-icon-title">
+                  <div class="icon-circle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                  </div>
+                  <h3>Designated Settlement Account</h3>
+                </div>
+              </div>
+              <div class="info-card-body">
+                @if (r.settlementAccount; as acct) {
+                  <dl class="data-sheet">
+                    <div class="data-row">
+                      <dt>Bank Name</dt>
+                      <dd class="fw-semibold">{{ acct.bankName }}</dd>
+                    </div>
+                    <div class="data-row">
+                      <dt>Account Number</dt>
+                      <dd class="mono-value">
+                        <span class="highlight-mono">{{ acct.maskedAccountNumber }}</span>
+                        <button class="mini-copy-btn" type="button" (click)="copyToClipboard(acct.maskedAccountNumber, 'Account Number')">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                      </dd>
+                    </div>
+                    <div class="data-row">
+                      <dt>Account Holder</dt>
+                      <dd>{{ acct.accountHolderName }}</dd>
+                    </div>
+                    <div class="data-row">
+                      <dt>Currency</dt>
+                      <dd><span class="currency-tag">{{ acct.currency }}</span></dd>
+                    </div>
+                    <div class="data-row">
+                      <dt>Account Status</dt>
+                      <dd><span class="status-pill" [attr.data-status]="acct.status">{{ acct.status }}</span></dd>
+                    </div>
+                    <div class="data-row">
+                      <dt>Verified Date</dt>
+                      <dd>{{ fmtDate(acct.verifiedAtUtc) }}</dd>
+                    </div>
+                  </dl>
+                } @else {
+                  <p class="muted">No settlement account registered yet.</p>
+                }
+              </div>
+            </div>
+
+            <!-- Review Notes & Add Note Form -->
+            <div class="info-card">
+              <div class="info-card-header">
+                <div class="card-icon-title">
+                  <div class="icon-circle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  </div>
+                  <h3>Internal Reviewer Notes</h3>
+                </div>
+              </div>
+              <div class="info-card-body">
+                <div class="notes-timeline">
+                  @for (n of r.notes; track n.id) {
+                    <div class="review-note-bubble">
+                      <div class="note-meta">
+                        <span class="note-author">{{ n.reviewerEmail ?? 'Compliance Staff' }}</span>
+                        <span class="note-time mono">{{ fmtDate(n.createdAtUtc) }}</span>
+                      </div>
+                      <p class="note-text">{{ n.notes }}</p>
+                    </div>
+                  } @empty {
+                    <p class="muted">No notes recorded on this merchant yet.</p>
+                  }
+                </div>
+
+                @if (canEdit) {
+                  <div class="add-note-box">
+                    <span class="add-note-label">Add Compliance Note</span>
+                    <textarea
+                      [value]="noteDraft()"
+                      (input)="noteDraft.set(valueOf($event))"
+                      placeholder="Add observations, compliance audit details, or review instructions…"
+                      rows="3"></textarea>
+                    <div class="add-note-actions">
+                      <button class="btn btn-primary btn-sm" type="button" [disabled]="noteBusy() || noteDraft().trim().length < 3" (click)="addNote()">
+                        {{ noteBusy() ? 'Saving…' : 'Add Note' }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="panel loading-panel">
+            <span class="spinner"></span> Loading review aggregate…
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- TAB 7: ACTIONS (Application Decisions & State Transitions) -->
+    <!-- ========================================================================= -->
+    @if (activeTab() === 'actions') {
+      <div class="tab-content-pane fade-in">
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="card-icon-title">
+              <div class="icon-circle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <h3>Merchant Application Lifecycle & Decision Actions</h3>
+            </div>
+            <div class="status-group">
+              <span class="status-pill" [attr.data-status]="m.status">{{ m.status }}</span>
+              <span class="status-pill" [attr.data-status]="getKybStatus()">KYB: {{ getKybStatus() }}</span>
+            </div>
+          </div>
+
+          <div class="info-card-body">
+            @if (canApprove) {
+              <div class="actions-guide">
+                <p class="muted">
+                  As an authorized compliance officer, you can manage the merchant application status through the formal onboarding lifecycle.
+                </p>
+              </div>
+
+              <div class="action-decision-cards">
+                <!-- Action 1: Start Formal Review -->
+                <div class="decision-card" [class.disabled]="!canStartReview(m.status)">
+                  <div class="decision-card-icon gold">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>{{ isReapproval(m.status) ? 'Re-open Review' : 'Start Formal Review' }}</h4>
+                    <p>Transition merchant onboarding application from <strong>{{ m.status }}</strong> to <strong>Under Review</strong> to begin compliance analysis.</p>
+                    <div class="decision-card-action">
+                      @if (canStartReview(m.status)) {
+                        <button class="btn btn-gold btn-sm" type="button" (click)="requestAction(MerchantAdminAction.StartReview)">
+                          {{ isReapproval(m.status) ? 'Re-open Review' : 'Start Review' }}
+                        </button>
+                      } @else {
+                        <span class="decision-status-note">
+                          @if (m.status === MerchantStatus.UnderReview) {
+                            ✓ Review currently in progress
+                          } @else {
+                            Requires Submitted, Remediation or Rejected
+                          }
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action 2: Request Information (Remediation) -->
+                <div class="decision-card" [class.disabled]="!canRequestInformation(m.status)">
+                  <div class="decision-card-icon blue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>Request Information / Remediation</h4>
+                    <p>Return application to the merchant with specific feedback or request missing compliance documentation. Transitions status to <strong>Remediation</strong>.</p>
+                    <div class="decision-card-action">
+                      @if (canRequestInformation(m.status)) {
+                        <button class="btn btn-ghost btn-sm" type="button" (click)="requestAction(MerchantAdminAction.RequestInformation)">
+                          Request Information
+                        </button>
+                      } @else {
+                        <span class="decision-status-note">Requires Under Review or Rejected</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action 3: Approve / Re-approve Application -->
+                <div class="decision-card" [class.disabled]="!canApproveApplication(m.status)">
+                  <div class="decision-card-icon green">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>{{ isReapproval(m.status) ? 'Re-approve Merchant Application' : 'Approve Merchant Application' }}</h4>
+                    <p>Complete KYB review and activate this merchant. Transitions status to <strong>Active</strong> so they can process payments.</p>
+                    <div class="decision-card-action">
+                      @if (canApproveApplication(m.status)) {
+                        <button class="btn btn-sm btn-approve" type="button"
+                          [disabled]="isApprovalBlockedByKyb()"
+                          (click)="requestAction(MerchantAdminAction.Approve)">
+                          {{ isReapproval(m.status) ? 'Re-approve Application' : 'Approve Application' }}
+                        </button>
+                        @if (isApprovalBlockedByKyb()) {
+                          <span class="decision-status-note">{{ approvalBlockedReason() }}</span>
+                        }
+                      } @else if (m.status === MerchantStatus.Approved || m.status === MerchantStatus.Active) {
+                        <span class="decision-status-note">✓ Merchant already approved ({{ m.status }})</span>
+                      } @else {
+                        <span class="decision-status-note">Not applicable in {{ m.status }} state</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action 4: Reject Application -->
+                <div class="decision-card danger-card" [class.disabled]="!canRejectApplication(m.status)">
+                  <div class="decision-card-icon red">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>Reject Merchant Application</h4>
+                    <p>Formally reject this merchant's onboarding application with a mandatory reason. Transitions status to <strong>Rejected</strong>.</p>
+                    <div class="decision-card-action">
+                      @if (canRejectApplication(m.status)) {
+                        <button class="btn btn-danger btn-sm" type="button" (click)="requestAction(MerchantAdminAction.Reject)">
+                          Reject Application
+                        </button>
+                      } @else if (m.status === MerchantStatus.Rejected) {
+                        <span class="decision-status-note">Already rejected. Use Re-open Review or Re-approve.</span>
+                      } @else if (m.status === MerchantStatus.Approved || m.status === MerchantStatus.Active) {
+                        <span class="decision-status-note">Merchant already approved ({{ m.status }})</span>
+                      } @else {
+                        <span class="decision-status-note">Not applicable in {{ m.status }} state</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            @if (canEdit) {
+              <div class="actions-guide" [class.lifecycle-guide]="canApprove">
+                <p class="muted">
+                  Account lifecycle actions require merchant edit permission, these change operating status after onboarding.
+                </p>
+              </div>
+
+              <div class="action-decision-cards">
+                <div class="decision-card" [class.disabled]="!canSuspend(m.status)">
+                  <div class="decision-card-icon gold">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>Suspend Merchant</h4>
+                    <p>Pause payment operations. Transitions status to <strong>Suspended</strong>. Requires a reason.</p>
+                    <div class="decision-card-action">
+                      @if (canSuspend(m.status)) {
+                        <button class="btn btn-gold btn-sm" type="button" (click)="requestAction(MerchantAdminAction.Suspend)">
+                          Suspend
+                        </button>
+                      } @else {
+                        <span class="decision-status-note">
+                          @if (m.status === MerchantStatus.Suspended) {
+                            Already suspended
+                          } @else {
+                            Not applicable in {{ m.status }} state
+                          }
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="decision-card" [class.disabled]="!canRestrict(m.status)">
+                  <div class="decision-card-icon blue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>Restrict Merchant</h4>
+                    <p>Limit operational capabilities. Transitions status to <strong>Restricted</strong>. Available from Active or Approved.</p>
+                    <div class="decision-card-action">
+                      @if (canRestrict(m.status)) {
+                        <button class="btn btn-ghost btn-sm" type="button" (click)="requestAction(MerchantAdminAction.Restrict)">
+                          Restrict
+                        </button>
+                      } @else {
+                        <span class="decision-status-note">
+                          @if (m.status === MerchantStatus.Restricted) {
+                            Already restricted
+                          } @else {
+                            Requires Active or Approved
+                          }
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="decision-card" [class.disabled]="!canReinstate(m.status)">
+                  <div class="decision-card-icon green">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>Reinstate Merchant</h4>
+                    <p>Restore a Suspended or Restricted merchant to <strong>Active</strong>.</p>
+                    <div class="decision-card-action">
+                      @if (canReinstate(m.status)) {
+                        <button class="btn btn-sm btn-approve" type="button" (click)="requestAction(MerchantAdminAction.Reinstate)">
+                          Reinstate
+                        </button>
+                      } @else {
+                        <span class="decision-status-note">Requires Suspended or Restricted</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="decision-card danger-card" [class.disabled]="!canClose(m.status)">
+                  <div class="decision-card-icon red">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                  </div>
+                  <div class="decision-card-content">
+                    <h4>Close Merchant</h4>
+                    <p>Permanently close this account. Transitions status to <strong>Closed</strong>. Requires a reason.</p>
+                    <div class="decision-card-action">
+                      @if (canClose(m.status)) {
+                        <button class="btn btn-danger btn-sm" type="button" (click)="requestAction(MerchantAdminAction.Close)">
+                          Close Account
+                        </button>
+                      } @else {
+                        <span class="decision-status-note">Account already closed</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            @if (!canApprove && !canEdit) {
+              <div class="access-denied">
+                <h2>Insufficient Permissions</h2>
+                <p>You need <span class="mono">merchants.approve</span> for application decisions or <span class="mono">merchants.edit</span> for account lifecycle actions.</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- ========================================================================= -->
+<!-- ACTION CONFIRMATION MODAL -->
+<!-- ========================================================================= -->
+@if (confirmAction(); as ctx) {
+  <div class="scrim" (click)="cancelAction()"></div>
+  <div class="modal modal-sm" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>{{ ctx.title }}</h3>
+      <button class="icon-btn" type="button" (click)="cancelAction()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <p class="confirm-text">{{ ctx.description }}</p>
+
+    @if (ctx.requiresReason || ctx.action === MerchantAdminAction.Approve) {
+      <div class="field" style="margin-top: 14px;">
+        <label>{{ ctx.action === MerchantAdminAction.Approve ? 'Note (optional)' : 'Reason / Note for Merchant (Required)' }}</label>
+        <textarea
+          [value]="actionNote()"
+          (input)="actionNote.set(valueOf($event))"
+          [placeholder]="ctx.action === MerchantAdminAction.Approve
+            ? 'Optional approval note (defaults if left blank)…'
+            : 'Please provide explicit reason or remediation instructions (at least 3 characters)…'"
+          rows="3"></textarea>
+      </div>
+    }
+
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" type="button" [disabled]="actionBusy()" (click)="cancelAction()">Cancel</button>
+      <button
+        class="btn btn-gold btn-sm"
+        type="button"
+        [disabled]="actionBusy() || (ctx.requiresReason && actionNote().trim().length < 3)"
+        (click)="executeAction()">
+        {{ actionBusy() ? 'Processing…' : 'Confirm Action' }}
+      </button>
+    </div>
+  </div>
+}
+
+<!-- ========================================================================= -->
+<!-- DOCUMENT REJECTION MODAL -->
+<!-- ========================================================================= -->
+@if (docConfirmReject(); as doc) {
+  <div class="scrim" (click)="cancelDocumentRejection()"></div>
+  <div class="modal modal-sm" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Reject Document</h3>
+      <button class="icon-btn" type="button" (click)="cancelDocumentRejection()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <p class="confirm-text">
+      Please specify the rejection reason for <strong>{{ doc.documentTitle || doc.documentType }}</strong>:
+    </p>
+
+    <div class="field" style="margin-top: 14px;">
+      <label>Rejection Reason</label>
+      <textarea
+        [value]="docRejectReason()"
+        (input)="docRejectReason.set(valueOf($event))"
+        placeholder="e.g. Illegible copy, document expired, incorrect entity name…"
+        rows="3"></textarea>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelDocumentRejection()">Cancel</button>
+      <button
+        class="btn btn-danger btn-sm"
+        type="button"
+        [disabled]="verifyBusy() === doc.id || docRejectReason().trim().length < 3"
+        (click)="confirmDocumentRejection()">
+        {{ verifyBusy() === doc.id ? 'Rejecting…' : 'Confirm Rejection' }}
+      </button>
+    </div>
+  </div>
+}

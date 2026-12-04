@@ -1,0 +1,6 @@
+.diff-warn { color: #d9534f; font-weight: 700; }
+.facts .small { font-size: 0.7rem; overflow-wrap: anywhere; }
+
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: #f6fafc; }
+tr.selected td { background: #eef5fa; }

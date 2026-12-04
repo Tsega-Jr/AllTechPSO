@@ -1,0 +1,47 @@
+<div class="page-head">
+  <div>
+    <h1>Merchant Integrations</h1>
+    <p>Payment channels linked to merchants, from the Payment module.</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading integrations…</div>
+} @else if (ownerUnavailable()) {
+  <app-owner-unavailable feature="Merchant integrations" owner="Payment" needs="a working merchant-integrations API" />
+} @else if (error()) {
+  <div class="empty-state">
+    <div class="empty-mark">I</div>
+    <h2>Could not load integrations</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Merchant</th>
+          <th>Integration</th>
+          <th>Methods</th>
+          <th>Environment</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td>{{ row.merchantName }}</td>
+            <td>{{ row.name }}</td>
+            <td class="mono">{{ row.paymentMethods }}</td>
+            <td>{{ row.environment }}</td>
+            <td><span class="status-pill" [attr.data-status]="row.status">{{ row.status }}</span></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5"><div class="empty-inline">No merchant integrations.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Create and deactivate stay disabled until Payment implements those actions.</p>
+}

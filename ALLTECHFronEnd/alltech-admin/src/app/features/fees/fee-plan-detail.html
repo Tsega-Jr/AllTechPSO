@@ -1,0 +1,409 @@
+<div class="breadcrumb">
+  <span>Financial Configuration</span><span>›</span>
+  <a routerLink="/fees/plans">Fee Plans</a><span>›</span><span>Plan</span>
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading fee plan…</div>
+} @else if (error()) {
+  <div class="alert-box">{{ error() }}</div>
+} @else if (plan(); as p) {
+  <div class="page-head">
+    <div>
+      <h1>{{ p.name }}</h1>
+      <p><span class="mono">{{ p.planCode }}</span> · <span class="status-pill" [attr.data-status]="p.status">{{ p.status }}</span>
+        @if (p.description) { · {{ p.description }} }</p>
+    </div>
+    @if (canEdit && p.status !== 'archived') {
+      <div class="actions-bar">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit()">Edit details</button>
+        @if (!openVersion()) { <button class="btn btn-primary btn-sm" type="button" (click)="openNewVersion()">+ New version</button> }
+        @if (pendingStatusChange(); as pc) {
+          <a class="btn btn-ghost btn-sm" [routerLink]="['/approvals', pc.id]" title="Waiting for a second approver">{{ actionLabel(pc.actionType) }} pending approval</a>
+        } @else if (p.status === 'active') {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="reasonAction.set({ action: 'suspend' })">Suspend</button>
+        } @else if (p.status === 'suspended') {
+          <button class="btn btn-primary btn-sm" type="button" (click)="reasonAction.set({ action: 'reinstate' })">Reactivate</button>
+        }
+        @if (!hasLiveVersions()) { <button class="btn btn-danger btn-sm" type="button" (click)="reasonAction.set({ action: 'archive' })">Archive</button> }
+      </div>
+    }
+  </div>
+
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t.key) {
+      <button class="tab-btn" type="button" role="tab" [class.active]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
+    }
+  </div>
+
+  @switch (tab()) {
+
+    <!-- ── Overview ───────────────────────────────────────────────────── -->
+    @case ('overview') {
+      <div class="two-col">
+        <div>
+          @for (v of activeVersions(); track v.id) {
+            <div class="panel">
+              <div class="panel-head">
+                <h3>V{{ v.versionNumber }} <span class="status-pill" [attr.data-status]="v.status">{{ humanize(v.status) }}</span></h3>
+                <span class="sync-note">{{ v.status === 'active' ? 'Active in Admin · not synced to Payment' : 'Scheduled ' + fmtDate(v.effectiveFromUtc) }}</span>
+              </div>
+              <div class="panel-body" style="padding-top: 0">
+                @for (r of v.rules; track r.id) {
+                  <div class="rule-card">
+                    <div class="rule-card-head"><span class="cell-title">{{ r.name }}</span><span class="rule-rate">{{ ruleSummary(r) }}</span></div>
+                    <div class="rule-scope">{{ ruleScope(r) }} · {{ r.feeBearer }} pays · priority {{ r.priority }}</div>
+                  </div>
+                } @empty { <p class="hint">No rules.</p> }
+              </div>
+            </div>
+          } @empty {
+            <div class="banner">No active version yet. Add rules to the draft on the Fee Rules tab and submit it for approval.</div>
+          }
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Plan</h3></div>
+          <div class="panel-body" style="padding-top: 0">
+            <dl class="facts">
+              <div><dt>Currencies</dt><dd>{{ p.supportedCurrencies.join(', ') || '—' }}</dd></div>
+              <div><dt>Categories</dt><dd>{{ p.merchantCategories.join(', ') || 'All' }}</dd></div>
+              <div><dt>Versions</dt><dd>{{ p.versions.length }}</dd></div>
+              <div><dt>Created</dt><dd>{{ fmtDate(p.createdAtUtc) }}</dd></div>
+            </dl>
+            @if (p.internalNotes) { <p class="panel-note">Internal notes</p><p class="hint" style="margin-top: 0">{{ p.internalNotes }}</p> }
+      
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ── Rules ──────────────────────────────────────────────────────── -->
+    @case ('rules') {
+      <div class="version-chips">
+        @for (v of versions(); track v.id) {
+          <button class="version-chip" type="button" [class.selected]="v.id === selectedVersionId()" (click)="selectVersion(v.id)">
+            <span class="dot" [class]="'dot ' + v.status"></span> V{{ v.versionNumber }} · {{ humanize(v.status) }}
+          </button>
+        }
+      </div>
+
+      @if (versionLoading() && !version()) {
+        <div class="loading-row"><span class="spinner"></span> Loading version…</div>
+      } @else if (version(); as v) {
+        @let banner = versionBanner(v);
+        <div class="banner" [class]="'banner ' + banner.tone">
+          {{ banner.text }}
+          @if (v.approvalRequestId) { <a class="link" [routerLink]="['/approvals', v.approvalRequestId]">Open approval</a> }
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Rules in V{{ v.versionNumber }}</h3>
+              @if (isDraft() && canEdit) {
+                <button class="btn btn-primary btn-xs" type="button" (click)="editingRule.set(null)">+ Add rule</button>
+              } @else if (!isDraft() && canEdit && !openVersion() && plan()!.status !== 'archived') {
+                <button class="btn btn-ghost btn-xs" type="button" (click)="openNewVersion()">Create new version</button>
+              }
+            </div>
+            <div class="table-wrap">
+              @if (!v.rules.length) {
+                <div class="empty-inline">No rules yet.{{ isDraft() ? ' Add the first rule.' : '' }}</div>
+              } @else {
+                <table>
+                  <thead><tr><th>Rule</th><th>Scope</th><th>Calculation</th><th>Rate</th><th>Bearer</th><th>Priority</th><th>Status</th>@if (isDraft() && canEdit) { <th></th> }</tr></thead>
+                  <tbody>
+                    @for (r of v.rules; track r.id) {
+                      <tr>
+                        <td class="cell-title">{{ r.name }}</td>
+                        <td class="muted">{{ ruleScope(r) }}</td>
+                        <td>{{ humanize(r.calculationType) }}</td>
+                        <td>{{ ruleSummary(r) }}</td>
+                        <td>{{ r.feeBearer }}</td>
+                        <td>{{ r.priority }}</td>
+                        <td><span class="status-pill" [attr.data-status]="r.status === 'active' ? 'active' : 'Cancelled'">{{ r.status }}</span></td>
+                        @if (isDraft() && canEdit) {
+                          <td><div class="row-actions">
+                            <button class="btn btn-ghost btn-xs" type="button" (click)="editingRule.set(r)">Edit</button>
+                            <button class="btn btn-ghost btn-xs" type="button" (click)="deleteRule(r)" [disabled]="busy()">Delete</button>
+                          </div></td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Version</h3></div>
+            <div class="panel-body" style="padding-top: 0">
+              @if (isDraft() && canEdit) {
+                <div class="field">
+                  <label for="d-summary">Change summary</label>
+                  <textarea id="d-summary" rows="2" [ngModel]="draftSummary()" (ngModelChange)="draftSummary.set($event)"></textarea>
+                </div>
+                <div class="field">
+                  <label for="d-effective">Effective from (empty = on approval)</label>
+                  <input id="d-effective" type="datetime-local" [ngModel]="draftEffective()" (ngModelChange)="draftEffective.set($event)" />
+                </div>
+                <div class="actions-bar">
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="saveDraftDetails()" [disabled]="busy()">Save</button>
+                  @if (canSubmit) {
+                    <button class="btn btn-gold btn-sm" type="button" (click)="openSubmit()" [disabled]="busy() || !v.rules.length">Submit for approval</button>
+                  }
+                  <button class="btn btn-danger btn-sm" type="button" (click)="discardDraft()" [disabled]="busy()">Discard draft</button>
+                </div>
+              } @else {
+                <dl class="facts">
+                  <div><dt>Status</dt><dd><span class="status-pill" [attr.data-status]="pillStatus(v.status)">{{ humanize(v.status) }}</span></dd></div>
+                  <div><dt>Effective</dt><dd>{{ fmtDate(v.effectiveFromUtc) }}{{ v.effectiveToUtc ? ' → ' + fmtDate(v.effectiveToUtc) : '' }}</dd></div>
+                  <div><dt>Submitted</dt><dd>{{ fmtDate(v.submittedAtUtc) }}</dd></div>
+                  <div><dt>Approved</dt><dd>{{ v.approvedBy ? fmtDate(v.approvedAtUtc) + ' · ' + shortId(v.approvedBy) : '—' }}</dd></div>
+                </dl>
+                @if (v.changeSummary) { <p class="hint">{{ v.changeSummary }}</p> }
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="empty-inline">This plan has no versions.</div>
+      }
+    }
+
+    <!-- ── Versions ───────────────────────────────────────────────────── -->
+    @case ('versions') {
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Versions</h3>
+          <div class="actions-bar">
+            <label class="filter-group"><span>From</span>
+              <select [ngModel]="compareFrom()" (ngModelChange)="compareFrom.set($event)">
+                <option value="">—</option>
+                @for (v of versions(); track v.id) { <option [value]="v.id">V{{ v.versionNumber }}</option> }
+              </select>
+            </label>
+            <label class="filter-group"><span>To</span>
+              <select [ngModel]="compareTo()" (ngModelChange)="compareTo.set($event)">
+                <option value="">—</option>
+                @for (v of versions(); track v.id) { <option [value]="v.id">V{{ v.versionNumber }}</option> }
+              </select>
+            </label>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="compare()">Compare</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Version</th><th>Status</th><th>Effective</th><th>Rules</th><th>Summary</th><th>Approved</th><th>Approval</th><th></th></tr></thead>
+            <tbody>
+              @for (v of versions(); track v.id) {
+                <tr>
+                  <td class="cell-title">V{{ v.versionNumber }}</td>
+                  <td><span class="status-pill" [attr.data-status]="pillStatus(v.status)">{{ humanize(v.status) }}</span></td>
+                  <td class="muted">{{ fmtDate(v.effectiveFromUtc) }}{{ v.effectiveToUtc ? ' → ' + fmtDate(v.effectiveToUtc) : '' }}</td>
+                  <td>{{ v.ruleCount }}</td>
+                  <td class="muted">{{ v.changeSummary || '—' }}</td>
+                  <td class="muted">{{ fmtDate(v.approvedAtUtc) }}</td>
+                  <td>@if (v.approvalRequestId) { <a class="mono" [routerLink]="['/approvals', v.approvalRequestId]">{{ shortId(v.approvalRequestId) }}</a> } @else { — }</td>
+                  <td><div class="row-actions">
+                    <button class="btn btn-ghost btn-xs" type="button" (click)="openVersionRules(v)">Rules</button>
+                    <button class="btn btn-ghost btn-xs" type="button" (click)="startCompare(v)" [disabled]="v.versionNumber === 1">Compare</button>
+                    @if (canEdit && (v.status === 'active' || v.status === 'scheduled')) {
+                      <button class="btn btn-ghost btn-xs" type="button" (click)="reasonAction.set({ action: 'retire', versionId: v.id })">Retire</button>
+                    }
+                  </div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      @if (comparison(); as c) {
+        <div class="panel">
+          <div class="panel-head"><h3>V{{ c.fromVersionNumber }} → V{{ c.toVersionNumber }}</h3>
+            <button class="btn btn-ghost btn-xs" type="button" (click)="comparison.set(null)">Close</button></div>
+          <div class="table-wrap">
+            <table class="diff-table">
+              <thead><tr><th>Rule</th><th>Change</th><th>V{{ c.fromVersionNumber }}</th><th>V{{ c.toVersionNumber }}</th><th>Changed fields</th></tr></thead>
+              <tbody>
+                @for (row of c.rules; track row.key + row.change) {
+                  <tr [class.diff-added]="row.change === 'added'" [class.diff-removed]="row.change === 'removed'">
+                    <td class="cell-title">{{ row.name }}</td>
+                    <td>{{ row.change }}</td>
+                    <td [class.changed]="row.change === 'changed'">{{ diffCell(row, 'from') }}</td>
+                    <td [class.changed]="row.change === 'changed'">{{ diffCell(row, 'to') }}</td>
+                    <td class="muted">{{ row.changedFields.join(', ') || '—' }}</td>
+                  </tr>
+                } @empty { <tr><td colspan="5" class="muted">Both versions have no rules.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ── Merchant assignments ───────────────────────────────────────── -->
+    @case ('assignments') {
+      <div class="banner">Merchant fee assignments are owned by Merchant.Api and stored in the Merchant database. Admin shows them read-only; assigning a plan needs no approval here.</div>
+      @if (!canSeeAssignments) {
+        <div class="empty-inline">You do not have permission to view merchant assignments.</div>
+      } @else if (assignmentsUnavailable()) {
+        <app-owner-unavailable feature="Merchant fee assignments" owner="Merchant" needs="a fee-assignment read API" [compact]="true" />
+      } @else if (assignmentsError()) {
+        <div class="alert-box">{{ assignmentsError() }}</div>
+      } @else if (assignments() === null) {
+        <div class="loading-row"><span class="spinner"></span> Loading assignments…</div>
+      } @else {
+        <div class="panel"><div class="table-wrap">
+          <table>
+            <thead><tr><th>Merchant</th><th>Version</th><th>Status</th><th>Effective</th></tr></thead>
+            <tbody>
+              @for (a of assignments()!; track $index) {
+                <tr>
+                  <td>{{ assignmentField(a, 'merchantName', 'merchantId') }}</td>
+                  <td>V{{ assignmentField(a, 'versionNumber', 'feePlanVersionNumber') }}</td>
+                  <td>{{ assignmentField(a, 'status') }}</td>
+                  <td class="muted">{{ fmtDate(assignmentField(a, 'effectiveFromUtc', 'effectiveFrom')) }}</td>
+                </tr>
+              } @empty { <tr><td colspan="4" class="muted">No merchants are assigned to this plan.</td></tr> }
+            </tbody>
+          </table>
+        </div></div>
+      }
+    }
+
+    <!-- ── Approvals ──────────────────────────────────────────────────── -->
+    @case ('approvals') {
+      <div class="panel"><div class="table-wrap">
+        @if (approvals() === null) {
+          <div class="loading-row" style="padding: 20px"><span class="spinner"></span> Loading…</div>
+        } @else {
+          <table>
+            <thead><tr><th>Approval</th><th>Version</th><th>Reason</th><th>Status</th><th>Execution</th><th>Requested</th></tr></thead>
+            <tbody>
+              @for (a of approvals()!; track a.id) {
+                <tr class="row-link" [routerLink]="['/approvals', a.id]">
+                  <td class="mono">{{ shortId(a.id) }}</td>
+                  <td>{{ shortId(a.targetEntityId) }}</td>
+                  <td class="muted">{{ a.reason }}</td>
+                  <td><span class="status-pill" [attr.data-status]="pillStatus(a.status)">{{ humanize(a.status) }}</span></td>
+                  <td><span class="status-pill" [attr.data-status]="pillStatus(a.executionState)">{{ humanize(a.executionState) }}</span></td>
+                  <td class="muted">{{ fmtDate(a.requestedAtUtc) }}</td>
+                </tr>
+              } @empty { <tr><td colspan="6" class="muted">No approvals for this plan yet.</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div></div>
+    }
+
+    <!-- ── Audit ──────────────────────────────────────────────────────── -->
+    @case ('audit') {
+      <div class="panel"><div class="table-wrap">
+        @if (audit() === null) {
+          <div class="loading-row" style="padding: 20px"><span class="spinner"></span> Loading…</div>
+        } @else {
+          <table>
+            <thead><tr><th>When</th><th>Staff</th><th>Action</th><th>Entity</th><th>Reason</th></tr></thead>
+            <tbody>
+              @for (e of audit()!; track e.id) {
+                <tr class="row-link" (click)="expandedAudit.set(expandedAudit() === e.id ? null : e.id)">
+                  <td class="muted">{{ fmtDate(e.occurredAtUtc) }}</td>
+                  <td>{{ e.actorName || (e.actorType === 'system' ? 'System' : shortId(e.actorId)) }}</td>
+                  <td class="mono">{{ e.action }}</td>
+                  <td>{{ e.entityType }} {{ shortId(e.entityId) }}</td>
+                  <td class="muted">{{ e.reasonText || '—' }}</td>
+                </tr>
+                @if (expandedAudit() === e.id && (e.before || e.after)) {
+                  <tr><td colspan="5">
+                    <div class="grid-2-fields">
+                      <div><p class="panel-note">Before</p><pre class="json-block">{{ prettyJson(e.before) || '—' }}</pre></div>
+                      <div><p class="panel-note">After</p><pre class="json-block">{{ prettyJson(e.after) || '—' }}</pre></div>
+                    </div>
+                  </td></tr>
+                }
+              } @empty { <tr><td colspan="5" class="muted">No recorded changes.</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div></div>
+    }
+  }
+
+  <!-- ── Modals ───────────────────────────────────────────────────────── -->
+  @if (editingRule() !== undefined) {
+    <app-fee-rule-editor [rule]="editingRule() ?? null" [currency]="p.supportedCurrencies[0] || 'ETB'" [busy]="busy()"
+                         (saved)="saveRule($event)" (cancelled)="editingRule.set(undefined)" />
+  }
+
+  @if (reasonAction(); as a) {
+    <app-fee-reason-dialog [title]="reasonTitle(a.action)" [message]="reasonMessage(a.action)"
+                           [confirmLabel]="reasonTitle(a.action)" [tone]="a.action === 'archive' ? 'danger' : 'primary'" [busy]="busy()"
+                           (confirmed)="confirmReason($event)" (cancelled)="reasonAction.set(null)" />
+  }
+
+  @if (submitOpen() && version(); as v) {
+    <div class="scrim" (click)="submitOpen.set(false)"></div>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3>Submit V{{ v.versionNumber }} for approval</h3>
+        <button class="icon-btn" type="button" (click)="submitOpen.set(false)" aria-label="Close">✕</button></div>
+      <p class="confirm-text">The version locks while it waits. Someone other than you must approve it. Pricing is unchanged until then.</p>
+      <div class="field" style="margin-top: 14px">
+        <label for="s-effective">Effective from (empty = as soon as approved)</label>
+        <input id="s-effective" type="datetime-local" [ngModel]="submitEffective()" (ngModelChange)="submitEffective.set($event)" />
+      </div>
+      <div class="field">
+        <label for="s-reason">Reason</label>
+        <textarea id="s-reason" rows="3" placeholder="e.g. Commercial pricing update" [ngModel]="submitReason()" (ngModelChange)="submitReason.set($event)"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="submitOpen.set(false)" [disabled]="busy()">Cancel</button>
+        <button class="btn btn-gold btn-sm" type="button" (click)="submit()" [disabled]="busy() || submitReason().trim().length < 5">
+          {{ busy() ? 'Submitting…' : 'Submit for approval' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (newVersionOpen()) {
+    <div class="scrim" (click)="newVersionOpen.set(false)"></div>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3>Create new version</h3>
+        <button class="icon-btn" type="button" (click)="newVersionOpen.set(false)" aria-label="Close">✕</button></div>
+      <p class="confirm-text">The new draft copies the chosen version's rules. The original version is not changed.</p>
+      <div class="field" style="margin-top: 14px">
+        <label for="nv-base">Copy rules from</label>
+        <select id="nv-base" [ngModel]="newVersionBase()" (ngModelChange)="newVersionBase.set($event)">
+          @for (v of versions(); track v.id) { <option [value]="v.id">V{{ v.versionNumber }} · {{ humanize(v.status) }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="nv-summary">Change summary</label>
+        <input id="nv-summary" placeholder="e.g. Lower card fee to 1.5%" [ngModel]="newVersionSummary()" (ngModelChange)="newVersionSummary.set($event)" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="newVersionOpen.set(false)" [disabled]="busy()">Cancel</button>
+        <button class="btn btn-primary btn-sm" type="button" (click)="createVersion()" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create draft' }}</button>
+      </div>
+    </div>
+  }
+
+  @if (editOpen()) {
+    <div class="scrim" (click)="editOpen.set(false)"></div>
+    <aside class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer-head"><div><h3>Edit plan details</h3><p>Pricing is edited in versions, not here.</p></div>
+        <button class="icon-btn" type="button" (click)="editOpen.set(false)" aria-label="Close">✕</button></div>
+      <div class="field"><label for="e-name">Plan name</label><input id="e-name" [ngModel]="editName()" (ngModelChange)="editName.set($event)" /></div>
+      <div class="field"><label for="e-desc">Description</label><textarea id="e-desc" rows="2" [ngModel]="editDescription()" (ngModelChange)="editDescription.set($event)"></textarea></div>
+      <div class="field"><label for="e-cur">Supported currencies</label><input id="e-cur" [ngModel]="editCurrencies()" (ngModelChange)="editCurrencies.set($event)" /></div>
+      <div class="field"><label for="e-cat">Merchant categories</label><input id="e-cat" [ngModel]="editCategories()" (ngModelChange)="editCategories.set($event)" /></div>
+      <div class="field"><label for="e-notes">Internal notes</label><textarea id="e-notes" rows="3" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)"></textarea></div>
+      <div class="drawer-foot actions-bar" style="justify-content: flex-end">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="editOpen.set(false)" [disabled]="busy()">Cancel</button>
+        <button class="btn btn-primary btn-sm" type="button" (click)="saveEdit()" [disabled]="busy() || !editName().trim()">Save</button>
+      </div>
+    </aside>
+  }
+}

@@ -1,0 +1,28 @@
+.health-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+
+.svc-card { border-left: 4px solid #e3ecf2; }
+.svc-card[data-tone="ok"] { border-left-color: #1d9b6e; }
+.svc-card[data-tone="warn"] { border-left-color: var(--xpay-gold); }
+.svc-card[data-tone="down"] { border-left-color: #d9534f; }
+
+.svc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.svc-name { font-weight: 600; color: var(--xpay-navy); }
+.svc-url { font-size: 0.76rem; margin-bottom: 10px; }
+.svc-pending { font-size: 0.82rem; }
+
+.status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.status-dot[data-tone="ok"] { background: #1d9b6e; box-shadow: 0 0 0 3px rgba(29,155,110,0.15); }
+.status-dot[data-tone="warn"] { background: var(--xpay-gold); }
+.status-dot[data-tone="down"] { background: #d9534f; }
+
+.svc-facts { display: grid; gap: 6px; margin: 0; }
+.svc-facts div { display: flex; gap: 8px; align-items: baseline; }
+.svc-facts dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--xpay-gray-blue); font-weight: 700; min-width: 60px; }
+.svc-facts dd { margin: 0; font-size: 0.84rem; }
+
+.endpoint-list { display: grid; gap: 10px; margin-top: 12px; }
+.endpoint-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #eef3f7; }
+.endpoint-row:last-child { border-bottom: 0; }
+.endpoint-row .svc-name { min-width: 120px; }
+.endpoint-row .link { font-size: 0.78rem; color: var(--xpay-dark-blue); }
+.endpoint-row .link:hover { color: var(--xpay-bright-blue); }

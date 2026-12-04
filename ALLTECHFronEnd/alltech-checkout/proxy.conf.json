@@ -1,0 +1,5 @@
+{
+  "/api/v1/checkout": { "target": "http://localhost:7094", "secure": false, "changeOrigin": true },
+  "/api/v1/payments": { "target": "http://localhost:7094", "secure": false, "changeOrigin": true },
+  "/api/v1/webhooks": { "target": "http://localhost:7094", "secure": false, "changeOrigin": true }
+}

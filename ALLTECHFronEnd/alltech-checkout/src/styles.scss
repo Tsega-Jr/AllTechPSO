@@ -1,0 +1,117 @@
+﻿/* ============ ALL-Tech Payment Brand Tokens ============ */
+:root {
+  --xpay-navy: #082054;
+  --xpay-dark-blue: #082054;
+  --xpay-medium-blue: #009FB5;
+  --xpay-bright-blue: #009FB5;
+  --xpay-gold: #009FB5;
+  --xpay-orange-gold: #082054;
+  --xpay-cream: #F0DCC0;
+  --xpay-light: #D6EAF5;
+  --xpay-gray-blue: #61737F;
+  --xpay-border: #E2E8F0;
+  --xpay-surface: #FFFFFF;
+  --xpay-bg: #F8FAFC;
+
+  --xpay-text: #1E293B;
+  --xpay-text-soft: #64748B;
+  --xpay-success: #10B981;
+  --xpay-error: #EF4444;
+
+  --gradient-primary: linear-gradient(135deg, #082054 0%, #082054 60%, #009FB5 100%);
+  --gradient-gold: linear-gradient(135deg, #009FB5 0%, #009FB5 100%);
+  --shadow-card: 0 10px 25px -5px rgba(8, 32, 84, 0.08), 0 8px 10px -6px rgba(8, 32, 84, 0.04);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--xpay-text);
+  background: var(--xpay-bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: "JetBrains Mono", Consolas, monospace;
+}
+
+.checkout-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px 16px;
+}
+
+.checkout-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--xpay-surface);
+  border-radius: 16px;
+  border: 1px solid var(--xpay-border);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.checkout-header {
+  background: var(--gradient-primary);
+  color: #fff;
+  padding: 24px;
+  text-align: center;
+
+  img.logo {
+    height: 38px;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  p {
+    font-size: 0.875rem;
+    color: var(--xpay-light);
+  }
+}
+
+.checkout-body {
+  padding: 24px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--gradient-primary);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  &:hover:not(:disabled) {
+    opacity: 0.95;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

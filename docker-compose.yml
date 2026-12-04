@@ -1,0 +1,214 @@
+name: x-pay
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Backend .NET 9 APIs (Module Monolith)
+  # ----------------------------------------------------------------------------
+  identity-api:
+    build:
+      context: ./XPAYBackEnd
+      dockerfile: Dockerfile
+      args:
+        MODULE_PATH: src/Modules/Identity/Identity.Api
+        MODULE_NAME: Identity.Api
+    container_name: xpay-identity-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__XPayPostgres: ${CONNECTION_STRING:?Set CONNECTION_STRING in .env (see .env.example)}
+      Jwt__Issuer: xpay-api
+      Jwt__Audience: xpay-identity
+      Jwt__TokenSecret: ${JWT_SECRET:-xpay-dev-only-REPLACE-ME-Xv9k2Qz7aP3mN8rT5sW1uY4eC6hG0jLf}
+      Identity__Enabled: "true"
+      Identity__BootstrapAdminPhone: "${ADMIN_PHONE:-+251900000000}"
+      Identity__BootstrapAdminEmail: "${ADMIN_EMAIL:-admin@alltech.et}"
+      Identity__BootstrapAdminPassword: "${ADMIN_PASSWORD:-P@ssw0rd}"
+      Security__EnforceOriginValidation: "false"
+      Cors__AllowedOrigins__0: "http://localhost:7070"
+      Cors__AllowedOrigins__1: "http://localhost:7071"
+      Cors__AllowedOrigins__2: "http://localhost:7073"
+      Cors__AllowedOrigins__3: "http://localhost:7074"
+      Services__Identity: "http://identity-api:80"
+      Services__Payment: "http://payment-api:80"
+      Services__Admin: "http://admin-api:80"
+    ports:
+      - "7091:80"
+    networks:
+      - xpay-net
+
+  merchant-api:
+    build:
+      context: ./XPAYBackEnd
+      dockerfile: Dockerfile
+      args:
+        MODULE_PATH: src/Modules/Merchant/Merchant.Api
+        MODULE_NAME: Merchant.Api
+    container_name: xpay-merchant-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__XPayPostgres: ${CONNECTION_STRING:?Set CONNECTION_STRING in .env (see .env.example)}
+      Jwt__Issuer: xpay-api
+      Jwt__Audience: xpay-merchant
+      Jwt__TokenSecret: ${JWT_SECRET:-xpay-dev-only-REPLACE-ME-Xv9k2Qz7aP3mN8rT5sW1uY4eC6hG0jLf}
+      Security__EnforceOriginValidation: "false"
+      Cors__AllowedOrigins__0: "http://localhost:7070"
+      Cors__AllowedOrigins__1: "http://localhost:7071"
+      Cors__AllowedOrigins__2: "http://localhost:7073"
+      Cors__AllowedOrigins__3: "http://localhost:7074"
+      Services__Identity: "http://identity-api:80"
+      Services__Payment: "http://payment-api:80"
+      Services__Admin: "http://admin-api:80"
+    ports:
+      - "7092:80"
+    networks:
+      - xpay-net
+
+  admin-api:
+    build:
+      context: ./XPAYBackEnd
+      dockerfile: Dockerfile
+      args:
+        MODULE_PATH: src/Modules/Admin/Admin.Api
+        MODULE_NAME: Admin.Api
+    container_name: xpay-admin-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__XPayPostgres: ${CONNECTION_STRING:?Set CONNECTION_STRING in .env (see .env.example)}
+      Jwt__Issuer: xpay-api
+      Jwt__Audience: xpay-admin
+      Jwt__TokenSecret: ${JWT_SECRET:-xpay-dev-only-REPLACE-ME-Xv9k2Qz7aP3mN8rT5sW1uY4eC6hG0jLf}
+      Security__EnforceOriginValidation: "false"
+      Cors__AllowedOrigins__0: "http://localhost:7070"
+      Cors__AllowedOrigins__1: "http://localhost:7071"
+      Cors__AllowedOrigins__2: "http://localhost:7073"
+      Cors__AllowedOrigins__3: "http://localhost:7074"
+      Services__Identity: "http://identity-api:80"
+      Services__Payment: "http://payment-api:80"
+      Services__Admin: "http://admin-api:80"
+    ports:
+      - "7093:80"
+    networks:
+      - xpay-net
+
+  payment-api:
+    build:
+      context: ./XPAYBackEnd
+      dockerfile: Dockerfile
+      args:
+        MODULE_PATH: src/Modules/Payment/Payment.Api
+        MODULE_NAME: Payment.Api
+    container_name: xpay-payment-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__XPayPostgres: ${CONNECTION_STRING:?Set CONNECTION_STRING in .env (see .env.example)}
+      Jwt__Issuer: xpay-api
+      Jwt__Audience: xpay-payment
+      Jwt__TokenSecret: ${JWT_SECRET:-xpay-dev-only-REPLACE-ME-Xv9k2Qz7aP3mN8rT5sW1uY4eC6hG0jLf}
+      Security__EnforceOriginValidation: "false"
+      Cors__AllowedOrigins__0: "http://localhost:7070"
+      Cors__AllowedOrigins__1: "http://localhost:7071"
+      Cors__AllowedOrigins__2: "http://localhost:7073"
+      Cors__AllowedOrigins__3: "http://localhost:7074"
+      Services__Merchant: "http://merchant-api:80"
+      Services__Identity: "http://identity-api:80"
+      # Checkout link encryption key (base64, 32 bytes) for CheckoutUrl tokens
+      XPAY_CHECKOUT_LINK_KEY: ${XPAY_CHECKOUT_LINK_KEY:-17juyEFkHs69H2NL2YmSJlp0LqYRhaoSlDA1ZOA5xR0=}
+      # Live SMS is opt-in. Keep disabled unless a real gateway is required.
+      Sms__Enabled: "false"
+    ports:
+      - "7094:80"
+    networks:
+      - xpay-net
+
+  # ----------------------------------------------------------------------------
+  # 2. Frontend Applications (Profile: frontend or all)
+  # ----------------------------------------------------------------------------
+  checkout-web:
+    profiles: ["frontend", "all"]
+    build:
+      context: ./XPAYFronEnd
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: xpay-checkout
+        NGINX_CONF: nginx.checkout.conf
+    container_name: xpay-web-checkout
+    restart: unless-stopped
+    ports:
+      - "7074:80"
+    networks:
+      - xpay-net
+
+  admin-web:
+    profiles: ["frontend", "all"]
+    build:
+      context: ./XPAYFronEnd
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: xpay-admin
+    container_name: xpay-web-admin
+    restart: unless-stopped
+    ports:
+      - "7071:80"
+    networks:
+      - xpay-net
+
+  merchant-web:
+    profiles: ["frontend", "all"]
+    build:
+      context: ./XPAYFronEnd
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: xpay-merchant
+    container_name: xpay-web-merchant
+    restart: unless-stopped
+    ports:
+      - "7073:80"
+    networks:
+      - xpay-net
+
+  landing-web:
+    profiles: ["frontend", "all"]
+    build:
+      context: ./XPAYFronEnd
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: xpay-landing
+    container_name: xpay-web-landing
+    restart: unless-stopped
+    ports:
+      - "7070:80"
+    networks:
+      - xpay-net
+
+  # ----------------------------------------------------------------------------
+  # 3. Local PostgreSQL (Optional Fallback with Profile: local-db)
+  # ----------------------------------------------------------------------------
+  postgres:
+    profiles: ["local-db"]
+    image: postgres:16-alpine
+    container_name: xpay-postgres-local
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: xpay
+      POSTGRES_USER: xpay
+      POSTGRES_PASSWORD: xpay_dev_pw
+    ports:
+      - "5432:5432"
+    volumes:
+      - xpay_pgdata_local:/var/lib/postgresql/data
+    networks:
+      - xpay-net
+
+# ------------------------------------------------------------------------------
+# Volumes & Networks
+# ------------------------------------------------------------------------------
+volumes:
+  xpay_pgdata_local:
+    name: xpay_pgdata_local
+
+networks:
+  xpay-net:
+    name: xpay-network

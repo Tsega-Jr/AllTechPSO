@@ -1,0 +1,480 @@
+<div class="page-head">
+  <div>
+    <h1>Merchant Configuration</h1>
+    <p>Manage transaction limits, settlement settings, payment methods, and fees for each merchant.</p>
+  </div>
+</div>
+
+<div class="section-container">
+  <!-- Merchant Selector -->
+  <div class="merchant-selector-panel">
+    <div class="merchant-picker" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="merchant-picker-trigger"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="merchantPickerOpen()"
+        [disabled]="merchantsLoading() || merchants().length === 0"
+        (click)="toggleMerchantPicker()">
+        <span class="picker-avatar">{{ selectedMerchant()?.name?.charAt(0)?.toUpperCase() || 'M' }}</span>
+        <span class="picker-selection">
+          <span class="picker-caption">Merchant</span>
+          <strong>{{ selectedMerchant()?.name || (merchantsLoading() ? 'Loading merchants…' : 'Choose a merchant') }}</strong>
+        </span>
+        @if (selectedMerchant()) {
+          <span class="picker-status" [attr.data-status]="selectedMerchant()!.status || 'Active'">
+            {{ selectedMerchant()!.status || 'Active' }}
+          </span>
+        }
+        <svg class="picker-chevron" [class.open]="merchantPickerOpen()" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </button>
+
+      @if (merchantPickerOpen()) {
+        <div class="merchant-picker-menu">
+          <div class="merchant-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              type="search"
+              placeholder="Find merchant"
+              aria-label="Find merchant"
+              [ngModel]="merchantSearch()"
+              (ngModelChange)="merchantSearch.set($event)" />
+          </div>
+          <div class="merchant-options" role="listbox" aria-label="Merchants">
+            @for (m of filteredMerchants(); track m.id) {
+              <button
+                type="button"
+                class="merchant-option"
+                role="option"
+                [attr.aria-selected]="selectedMerchantId() === m.id"
+                [class.selected]="selectedMerchantId() === m.id"
+                (click)="selectMerchant(m.id)">
+                <span class="option-avatar">{{ m.name.charAt(0).toUpperCase() }}</span>
+                <span class="option-name">{{ m.name }}</span>
+                <span class="picker-status compact-status" [attr.data-status]="m.status || 'Active'">
+                  {{ m.status || 'Active' }}
+                </span>
+                @if (selectedMerchantId() === m.id) {
+                  <svg class="option-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path d="m5 12 4 4L19 6"/>
+                  </svg>
+                }
+              </button>
+            } @empty {
+              <div class="merchant-empty">No merchants match your search.</div>
+            }
+          </div>
+        </div>
+        }
+        </div>
+    <button
+      type="button"
+      class="history-trigger"
+      title="Configuration history"
+      aria-label="Configuration history"
+      [disabled]="!selectedMerchantId()"
+      (click)="historyModalOpen.set(true)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+        <path d="M12 7v5l3 2"/>
+      </svg>
+    </button>
+  </div>
+
+    <!-- Active Settings Overview Cards -->
+    <div class="settings-overview-grid">
+      <div class="metric-card">
+        <div class="metric-label">Per-Transaction Maximum</div>
+        <div class="metric-value">
+          {{ currentSettings() ? (currentSettings()!.maxPerTransaction | number:'1.2-2') : '—' }}
+          <span class="metric-unit">ETB</span>
+        </div>
+        <div class="metric-footnote">Platform ceiling: {{ options()?.policyLimits?.maxPerTransactionEtb | number:'1.0-0' }} ETB</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Daily Settlement Cap</div>
+        <div class="metric-value">
+          {{ currentSettings() ? (currentSettings()!.dailyLimit | number:'1.2-2') : '—' }}
+          <span class="metric-unit">ETB</span>
+        </div>
+        <div class="metric-footnote">Platform ceiling: {{ options()?.policyLimits?.maxDailyLimitEtb | number:'1.0-0' }} ETB</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Assigned Fee Plan</div>
+        <div class="metric-value text-gold">
+          {{ currentSettings()?.feePlanName || currentSettings()?.feePlanCode || 'Standard Merchant' }}
+        </div>
+        <div class="metric-footnote">Code: {{ currentSettings()?.feePlanCode || 'standard_merchant' }}</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Configuration State</div>
+        <div class="metric-value">
+          @if (currentSettings()) {
+            <span class="status-pill" [attr.data-status]="currentSettings()!.status === 'active' ? 'Active' : 'Pending'">
+              Version {{ currentSettings()!.version }} ({{ currentSettings()!.status | titlecase }})
+            </span>
+          } @else {
+            <span class="status-pill" data-status="Pending">New / Unconfigured</span>
+          }
+        </div>
+        <div class="metric-footnote">Effective: {{ fmtDate(currentSettings()?.effectiveFromUtc) }}</div>
+      </div>
+    </div>
+
+    <!-- Merchant Configuration Form -->
+    <div class="configuration-layout">
+      <!-- Edit / Update Settings Form -->
+      <div class="panel form-panel">
+        <div class="panel-head">
+          <div>
+            <h3>Configure Merchant Rules</h3>
+            <p class="subtext">Update transaction maximums, currency whitelist, payment channels, and fee models</p>
+          </div>
+        </div>
+
+        @if (settingsError()) {
+          <div class="alert-box">{{ settingsError() }}</div>
+        }
+
+        <form (ngSubmit)="submitSettings()">
+          <div class="form-grid">
+            <!-- Limits row -->
+            <div class="field">
+              <label>
+                <span>Per-Transaction Maximum (ETB) <strong class="req">*</strong></span>
+                <div class="input-with-addon">
+                  <span class="input-addon">Br</span>
+                  <input
+                    type="number"
+                    min="1"
+                    step="100"
+                    [disabled]="!canEdit || settingsSaving()"
+                    [ngModel]="formMaxPerTxn()"
+                    (ngModelChange)="formMaxPerTxn.set($event)"
+                    name="maxPerTxn"
+                    required />
+                </div>
+              </label>
+              <span class="field-hint">Ceiling for a single charge attempt</span>
+            </div>
+
+            <div class="field">
+              <label>
+                <span>Daily Aggregated Limit (ETB) <strong class="req">*</strong></span>
+                <div class="input-with-addon">
+                  <span class="input-addon">Br</span>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1000"
+                    [disabled]="!canEdit || settingsSaving()"
+                    [ngModel]="formDailyLimit()"
+                    (ngModelChange)="formDailyLimit.set($event)"
+                    name="dailyLimit"
+                    required />
+                </div>
+              </label>
+              <span class="field-hint">Must be ≥ Per-Transaction Maximum</span>
+            </div>
+
+            <!-- Currencies Section -->
+            <div class="field wide">
+              <label><span>Settlement Currency <strong class="req">*</strong></span></label>
+              <div class="toggle-chips-row">
+                @for (c of etbCurrencyOptions(); track c.code) {
+                  <button
+                    type="button"
+                    class="toggle-chip"
+                    [class.selected]="formCurrencies().includes(c.code)"
+                    (click)="toggleCurrency(c.code)">
+                    <span class="chip-check">@if (formCurrencies().includes(c.code)) { ✓ }</span>
+                    <strong>{{ c.code }}</strong>
+                    <small>({{ c.name }})</small>
+                  </button>
+                }
+              </div>
+              <span class="field-hint">ETB is the supported settlement currency</span>
+            </div>
+
+            <!-- Payment Methods Section -->
+            <div class="field wide">
+              <label><span>Enabled Payment Methods <strong class="req">*</strong></span></label>
+              <div class="toggle-methods-grid">
+                @for (m of options()?.paymentMethods; track m.code) {
+                  <button
+                    type="button"
+                    class="toggle-method-card"
+                    [class.selected]="formPaymentMethods().includes(m.code)"
+                    (click)="togglePaymentMethod(m.code)">
+                    <div class="method-card-head">
+                      <span class="method-title">{{ m.name }}</span>
+                      <span class="method-check">@if (formPaymentMethods().includes(m.code)) { ✓ }</span>
+                    </div>
+                    <span class="method-code mono">{{ m.code }} ({{ m.providerType }})</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Fee Plan -->
+            <div class="field">
+              <label>
+                <span>Fee Plan <strong class="req">*</strong></span>
+                <select
+                  [disabled]="!canEdit || settingsSaving()"
+                  [ngModel]="formFeePlanCode()"
+                  (ngModelChange)="formFeePlanCode.set($event)"
+                  name="feePlanCode">
+                  @for (p of options()?.feePlans; track p.code) {
+                    <option [value]="p.code">{{ p.name }} — {{ p.description }}</option>
+                  }
+                </select>
+              </label>
+              <span class="field-hint">Assigned platform fee structure</span>
+            </div>
+
+            <!-- Effective Date -->
+            <div class="field">
+              <label>
+                <span>Effective Date (UTC)</span>
+                <input
+                  type="datetime-local"
+                  [disabled]="!canEdit || settingsSaving()"
+                  [ngModel]="formEffectiveDate()"
+                  (ngModelChange)="formEffectiveDate.set($event)"
+                  name="effectiveDate" />
+              </label>
+              <span class="field-hint">Leave blank to activate immediately upon approval</span>
+            </div>
+
+            <!-- Reason / Business justification -->
+            <div class="field wide">
+              <label>
+                <span>Change Reason / Business Justification</span>
+                <textarea
+                  rows="2"
+                  placeholder="e.g. Higher seasonal collection volume approved under KYC review"
+                  [disabled]="!canEdit || settingsSaving()"
+                  [ngModel]="formReason()"
+                  (ngModelChange)="formReason.set($event)"
+                  name="reason"></textarea>
+              </label>
+            </div>
+          </div>
+
+          <!-- Policy & Dual Approval Banner -->
+          @if (isLimitIncrease()) {
+            <div class="dual-approval-banner">
+              <div class="banner-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div class="banner-text">
+                <strong>Dual Approval Required for Limit Increase</strong>
+                <p>The proposed limits exceed the currently active settings. Under platform security policy, this change will be saved as <em>Pending Approval</em> and requires sign-off from a second authorized administrator before taking effect.</p>
+              </div>
+            </div>
+          } @else {
+            <div class="policy-info-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>This configuration is within authorized platform ceilings and will apply as a new active version.</span>
+            </div>
+          }
+          <div class="form-actions">
+            @if (canEdit) {
+              <button
+                type="submit"
+                class="btn btn-gold"
+                [disabled]="settingsSaving()">
+                @if (settingsSaving()) {
+                  Saving…
+                } @else if (isLimitIncrease()) {
+                  Submit for Dual Approval
+                } @else {
+                  Save Configuration
+                }
+              </button>
+            } @else {
+              <span class="muted-note">You do not have permission to edit merchant configuration.</span>
+            }
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+@if (historyModalOpen()) {
+  <div class="scrim history-scrim" (click)="historyModalOpen.set(false)"></div>
+  <div class="modal history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="history-modal-header">
+      <div class="history-title-group">
+        <span class="history-title-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+        </span>
+        <div>
+          <h3 id="history-modal-title">Configuration History</h3>
+          <p>Review saved versions and approval activity for this merchant.</p>
+        </div>
+      </div>
+      <button class="history-close" type="button" aria-label="Close configuration history" (click)="historyModalOpen.set(false)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="history-modal-body">
+      <div class="history-context">
+        <div class="history-merchant">
+          <span class="history-merchant-avatar">{{ selectedMerchant()?.name?.charAt(0)?.toUpperCase() || 'M' }}</span>
+          <div>
+            <span class="history-caption">Merchant</span>
+            <strong>{{ selectedMerchant()?.name }}</strong>
+          </div>
+          @if (selectedMerchant()) {
+            <span class="picker-status" [attr.data-status]="selectedMerchant()!.status || 'Active'">
+              {{ selectedMerchant()!.status || 'Active' }}
+            </span>
+          }
+        </div>
+        <span class="history-version-count">
+          {{ versions().length }} {{ versions().length === 1 ? 'version' : 'versions' }}
+        </span>
+      </div>
+
+      <div class="table-wrap history-table-wrap">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Status</th>
+            <th>Transaction limits</th>
+            <th>Fee Plan</th>
+            <th>Effective</th>
+            <th>Approval</th>
+            @if (canApprove) {
+              <th class="num">Action</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of versions(); track v.id) {
+            <tr [class.highlight-row]="v.status === 'pending_approval'">
+              <td class="mono font-bold">v{{ v.version }}</td>
+              <td>
+                @if (v.status === 'active') {
+                  <span class="status-pill" data-status="Active">Active</span>
+                } @else if (v.status === 'pending_approval') {
+                  <span class="status-pill pulse-amber" data-status="Pending">Pending Approval</span>
+                } @else {
+                  <span class="status-pill muted-pill" data-status="Retired">Retired</span>
+                }
+              </td>
+              <td>
+                <div class="limits-summary">
+                  <div><small class="muted">Max:</small> {{ v.maxPerTransaction | number:'1.0-0' }}</div>
+                  <div><small class="muted">Day:</small> {{ v.dailyLimit | number:'1.0-0' }}</div>
+                </div>
+              </td>
+              <td><span class="chips-item">{{ v.feePlanName || v.feePlanCode }}</span></td>
+              <td class="muted">{{ fmtDate(v.effectiveFromUtc) }}</td>
+              <td>
+                <div class="audit-meta">
+                  @if (v.approvedBy) {
+                    <span class="approved-tag">✓ Approved</span>
+                    <small class="muted">{{ fmtDate(v.approvedAtUtc) }}</small>
+                  } @else if (v.status === 'pending_approval') {
+                    <span class="pending-tag">⏳ Awaiting sign-off</span>
+                  } @else {
+                    <small class="muted">System applied</small>
+                  }
+                </div>
+              </td>
+              @if (canApprove) {
+                <td class="num">
+                  @if (v.status === 'pending_approval') {
+                    <button type="button" class="btn btn-sm btn-gold" (click)="openApproveModal(v); historyModalOpen.set(false)">
+                      Approve
+                    </button>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="canApprove ? 7 : 6">
+                <div class="history-empty">
+                  <span class="history-empty-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M8 6h13M8 12h13M8 18h13"/>
+                      <path d="M3 6h.01M3 12h.01M3 18h.01"/>
+                    </svg>
+                  </span>
+                  <strong>No configuration versions yet</strong>
+                  <span>Saved changes for this merchant will appear here.</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      </div>
+      <div class="history-modal-footer">
+        <span>Configuration changes are recorded for audit purposes.</span>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ==================== MODAL: DUAL APPROVAL ==================== -->
+@if (approveModalOpen()) {
+  <div class="scrim" (click)="closeApproveModal()"></div>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Approve Limit Increase (Dual Approval)</h3>
+      <button class="icon-btn" type="button" title="Close" (click)="closeApproveModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    @if (approvingVersion()) {
+      <div class="modal-body-content">
+        <p>You are authorizing the activation of <strong>Version {{ approvingVersion()!.version }}</strong> for <strong>{{ selectedMerchant()?.name }}</strong>.</p>
+
+        <div class="approval-limits-card">
+          <div><small class="muted">Per-Transaction Max:</small> <strong>{{ approvingVersion()!.maxPerTransaction | number:'1.2-2' }} ETB</strong></div>
+          <div><small class="muted">Daily Aggregate Cap:</small> <strong>{{ approvingVersion()!.dailyLimit | number:'1.2-2' }} ETB</strong></div>
+          <div><small class="muted">Assigned Fee Plan:</small> <span>{{ approvingVersion()!.feePlanName }}</span></div>
+        </div>
+
+        <label class="field wide">
+          <span>Decision Notes / Compliance Sign-off Reason</span>
+          <textarea
+            rows="3"
+            placeholder="e.g. Risk score acceptable, audited financial statements on file."
+            [(ngModel)]="approveReason"></textarea>
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" (click)="closeApproveModal()">Cancel</button>
+        <button class="btn btn-gold" type="button" [disabled]="approveBusy()" (click)="confirmApproval()">
+          {{ approveBusy() ? 'Authorizing…' : 'Authorize & Activate' }}
+        </button>
+      </div>
+    }
+  </div>
+}

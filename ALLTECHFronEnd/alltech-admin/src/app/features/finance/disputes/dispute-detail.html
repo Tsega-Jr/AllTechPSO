@@ -1,0 +1,70 @@
+@if (dispute(); as d) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span><a routerLink="/disputes">Disputes</a><span class="sep">/</span><span>Case</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>{{ humanize(d.caseType) }} <span class="mono" style="font-size: 0.8em">{{ shortId(d.id) }}</span></h1>
+      <p>{{ merchants.name(d.merchantId) }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/disputes">Disputes</a>
+      <app-fin-badge [label]="d.status" />
+    </div>
+  </div>
+
+  @if (overdue(d)) {
+    <div class="banner" data-tone="danger">The response deadline ({{ when(d.deadlineUtc) }}) has passed.</div>
+  } @else if (d.resolvedAtUtc) {
+    <div class="banner" data-tone="good">Resolved {{ when(d.resolvedAtUtc) }}.</div>
+  }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Case</span><button class="copy-btn" type="button" (click)="copy(d.id)">{{ d.id }}</button></div>
+    <div class="fact"><span>Payment intent</span>
+      @if (d.paymentIntentId) { <button class="copy-btn" type="button" (click)="copy(d.paymentIntentId)">{{ d.paymentIntentId }}</button> }
+      @else { <strong>—</strong> }
+    </div>
+    <div class="fact"><span>Opened</span><strong>{{ when(d.createdAtUtc) }}</strong></div>
+    <div class="fact"><span>Deadline</span><strong [class.num-neg]="overdue(d)">{{ when(d.deadlineUtc) }}</strong></div>
+  </div>
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h3>Description</h3></div>
+        <div class="panel-body"><p class="side-note">{{ d.description || 'No description was recorded.' }}</p></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>History</h3></div>
+        <div class="panel-body">
+          @if (timeline() === null) {
+            <div class="skel-row"></div>
+          } @else {
+            <ul class="mini-list">
+              @for (e of timeline(); track $index) {
+                <li>
+                  <span><strong>{{ humanize(e.event) }}</strong>@if (e.status) { · {{ humanize(e.status) }} }@if (e.detail) {<br /><small>{{ e.detail }}</small>}</span>
+                  <small>{{ when(e.atUtc) }}@if (e.actor) {<br />{{ e.actor }}}</small>
+                </li>
+              } @empty { <li>No entries yet.</li> }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+    <aside class="panel"><div class="panel-body">
+      <h3>How to read this</h3>
+      <p class="side-note">A dispute or chargeback is raised by the customer's bank or wallet against a captured payment. Funds may be held until it is decided.</p>
+      <p class="side-note">This page is read-only. Payment does not yet let Admin accept, contest or attach evidence to a dispute.</p>
+      <p style="margin-top: 12px"><a class="btn btn-ghost btn-xs" [routerLink]="['/ledger']" [queryParams]="{ merchantId: d.merchantId }">Merchant ledger</a></p>
+    </div></aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Disputes" owner="Payment" />
+} @else {
+  <div class="empty-state"><h2>Case not found</h2><p>{{ error() || 'Payment has no dispute with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/disputes">Back to disputes</a></p></div>
+}

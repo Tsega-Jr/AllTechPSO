@@ -1,0 +1,59 @@
+﻿<div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+      Payment Settings
+    </h1>
+    <p>View the payment rails and banking integrations currently available for your checkout.</p>
+  </div>
+</div>
+
+<article class="panel">
+  <header class="panel-head">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      Active Payment Rails
+    </h3>
+    <span class="panel-note">{{ methods.length }} Rails</span>
+  </header>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Payment Rail</th>
+          <th>Provider / Description</th>
+          <th>Fee Structure</th>
+          <th>Activation Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of methods; track m.method) {
+          <tr>
+            <td>
+              <div style="font-weight:700;color:var(--xpay-navy);font-size:0.95rem">{{ m.method }}</div>
+            </td>
+            <td>
+              <span style="font-size:0.86rem;color:var(--xpay-text-soft)">{{ m.label }}</span>
+            </td>
+            <td>
+              <span style="background:#f1f6fa;padding:4px 9px;border-radius:6px;font-size:0.82rem;font-weight:600;color:var(--xpay-dark-blue)">
+                {{ m.feeType }} · {{ m.feeValue }}
+              </span>
+            </td>
+            <td>
+              <span class="status-pill" [attr.data-status]="m.status">{{ m.status }}</span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</article>
+
+<div class="auth-notice" style="display:flex;align-items:flex-start;gap:12px">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+  <div>
+    <strong>Provider Integration Management:</strong> Upstream provider gateways (Telebirr, CBE Birr, M-PESA, EthSwitch, and international card processors) are managed centrally by ALL-Tech Payment staff. This screen displays all payment rails currently available to your customers at checkout.
+  </div>
+</div>

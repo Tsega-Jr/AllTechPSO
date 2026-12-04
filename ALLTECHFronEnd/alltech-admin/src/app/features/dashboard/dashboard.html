@@ -1,0 +1,497 @@
+﻿<div class="dash-wrapper">
+  <!-- ── Header & Global Controls ──────────────────────────────────────── -->
+  <header class="dash-head">
+    <div class="head-info">
+      <div class="live-pill">
+        <span class="live-pulse"></span>
+        <span class="live-text">Real-time Telemetry</span>
+        <span class="live-time">· as of {{ asOfLabel() }}</span>
+      </div>
+      <h1>Platform Analytics & Operations</h1>
+      <p class="subtitle">Unified real-time financial stream, gateway health, and merchant processing volume.</p>
+    </div>
+
+    <div class="head-actions">
+      <div class="time-range-group">
+        <button
+          type="button"
+          class="range-pill"
+          [class.active]="range() === 'today'"
+          (click)="setRange('today')"
+        >
+          Today
+        </button>
+        <button
+          type="button"
+          class="range-pill"
+          [class.active]="range() === 7"
+          (click)="setRange(7)"
+        >
+          7 Days
+        </button>
+        <button
+          type="button"
+          class="range-pill"
+          [class.active]="range() === 30"
+          (click)="setRange(30)"
+        >
+          30 Days
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        [class.spinning]="loading()"
+        (click)="refresh()"
+        title="Refresh live metrics"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+        </svg>
+        <span>{{ loading() ? 'Syncing…' : 'Refresh' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── 5 Modern KPI Cards ──────────────────────────────────────────────── -->
+  <section class="kpi-grid">
+    @for (card of kpiCards(); track card.key) {
+      <article class="modern-card" [attr.data-tone]="card.tone">
+        <div class="card-top">
+          <span class="card-icon-wrap" [class]="card.tone">
+            @switch (card.icon) {
+              @case ('volume') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              }
+              @case ('target') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+              }
+              @case ('store') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
+              }
+              @case ('shield') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              }
+              @default {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>
+              }
+            }
+          </span>
+          @if (card.delta) {
+            <span class="trend-badge" [class.negative]="!card.positive" title="Today against yesterday (UTC days)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+              </svg>
+              {{ card.delta }}
+            </span>
+          }
+        </div>
+
+        <div class="card-main">
+          <span class="card-label">{{ card.label }}</span>
+          <div class="card-value">{{ card.value }}</div>
+          @if (card.subValue) {
+            <span class="card-sub">{{ card.subValue }}</span>
+          }
+        </div>
+
+        <div class="card-spark-wrap">
+          @if (card.sparkline) {
+            <svg viewBox="0 0 120 30" class="sparkline-svg" preserveAspectRatio="none">
+              <path [attr.d]="card.sparkline" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          }
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- ── Analytics & Graphs Section ──────────────────────────────────────── -->
+  <section class="analytics-row">
+    <!-- Main Interactive Area Chart -->
+    <article class="analytics-card chart-primary">
+      <header class="chart-header">
+        <div>
+          <h3>Transaction Volume & SLA Performance</h3>
+          <p class="chart-subtitle">Real-time throughput curve across verified settlement routes</p>
+          @if (range() === 30 && chartData().hasLeadingGap) {
+            <p class="chart-subtitle">Payment reports the last 7 days; earlier days show no data</p>
+          }
+        </div>
+
+        <div class="chart-controls">
+          <div class="metric-switch">
+            <button
+              type="button"
+              class="metric-btn"
+              [class.active]="chartMetric() === 'volume'"
+              (click)="setChartMetric('volume')"
+            >
+              Volume (ETB)
+            </button>
+            <button
+              type="button"
+              class="metric-btn"
+              [class.active]="chartMetric() === 'successRate'"
+              (click)="setChartMetric('successRate')"
+            >
+              Success Rate (%)
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Key Chart Metrics Bar -->
+      <div class="chart-quick-stats">
+        <div class="stat-pill">
+          <span class="lbl">Total Period Volume</span>
+          <strong class="val">{{ chartData().totalVolume }}</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="lbl">Avg Success Rate</span>
+          <strong class="val rate">{{ chartData().avgRate }}</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="lbl">Peak Route Velocity</span>
+          <strong class="val">{{ chartMetric() === 'volume' && chartData().formattedMax !== '—' ? 'ETB ' : '' }}{{ chartData().formattedMax }}</strong>
+        </div>
+      </div>
+
+      <!-- SVG Graph Canvas -->
+      <div class="svg-chart-container">
+        <svg
+          [attr.viewBox]="'0 0 ' + chartData().width + ' ' + chartData().height"
+          class="interactive-svg"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="primaryAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#009FB5" stop-opacity="0.28"/>
+              <stop offset="90%" stop-color="#009FB5" stop-opacity="0.0"/>
+            </linearGradient>
+            <linearGradient id="successAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1d9b6e" stop-opacity="0.28"/>
+              <stop offset="90%" stop-color="#1d9b6e" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Horizontal Grid Lines -->
+          <line x1="30" y1="24" x2="610" y2="24" class="grid-line"/>
+          <line x1="30" y1="84" x2="610" y2="84" class="grid-line"/>
+          <line x1="30" y1="144" x2="610" y2="144" class="grid-line"/>
+
+          <!-- Area fill -->
+          <path
+            [attr.d]="chartData().areaPath"
+            [attr.fill]="chartMetric() === 'volume' ? 'url(#primaryAreaGrad)' : 'url(#successAreaGrad)'"
+          />
+
+          <!-- Line curve -->
+          <path
+            [attr.d]="chartData().linePath"
+            fill="none"
+            [attr.stroke]="chartMetric() === 'volume' ? '#009FB5' : '#1d9b6e'"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="glow-path"
+          />
+
+          <!-- Interactive Data Points -->
+          @for (pt of chartData().points; track pt.label) {
+            <g
+              class="point-group"
+              (mouseenter)="onPointHover(pt)"
+              (mouseleave)="onPointHover(null)"
+            >
+              <circle
+                [attr.cx]="pt.x"
+                [attr.cy]="pt.y"
+                r="7"
+                class="hit-circle"
+              />
+              <circle
+                [attr.cx]="pt.x"
+                [attr.cy]="pt.y"
+                r="4.5"
+                [attr.fill]="chartMetric() === 'volume' ? '#009FB5' : '#1d9b6e'"
+                stroke="#ffffff"
+                stroke-width="2.5"
+                class="visible-dot"
+              />
+            </g>
+          }
+        </svg>
+
+        <!-- Tooltip Overlay -->
+        @if (hoveredPoint(); as hp) {
+          <div
+            class="chart-tooltip"
+            [style.left.px]="hp.x"
+            [style.top.px]="hp.y - 12"
+          >
+            <div class="tooltip-time">{{ hp.label }}</div>
+            <div class="tooltip-val">
+              @if (chartMetric() === 'volume') {
+                ETB {{ hp.volume?.toLocaleString() ?? '—' }}
+              } @else {
+                {{ hp.successRate ?? '—' }}% success
+              }
+            </div>
+          </div>
+        }
+
+        <!-- X-Axis Labels -->
+        <div class="x-axis-row">
+          @for (label of chartData().axisLabels; track $index) {
+            <span class="x-label">{{ label }}</span>
+          }
+        </div>
+      </div>
+    </article>
+
+    <!-- Payment Methods Mix (Donut Chart) -->
+    <article class="analytics-card chart-donut">
+      <header class="chart-header">
+        <div>
+          <h3>Payment Mix</h3>
+          <p class="chart-subtitle">Share by volume</p>
+        </div>
+      </header>
+
+      <div class="donut-container">
+        <svg viewBox="0 0 160 160" class="donut-svg">
+          <!-- Background track -->
+          <circle
+            cx="80"
+            cy="80"
+            r="68"
+            fill="transparent"
+            stroke="#eef4f8"
+            stroke-width="15"
+          />
+
+          <!-- Segments -->
+          @for (seg of methodMixData().items; track seg.name) {
+            <circle
+              cx="80"
+              cy="80"
+              r="68"
+              fill="transparent"
+              [attr.stroke]="seg.color"
+              stroke-width="15"
+              [attr.stroke-dasharray]="seg.dashArray"
+              [attr.stroke-dashoffset]="seg.dashOffset"
+              stroke-linecap="round"
+              class="donut-segment"
+              transform="rotate(-90 80 80)"
+            />
+          }
+        </svg>
+
+        <div class="donut-center">
+          <span class="donut-center-sub">Top Share</span>
+          @if (methodMixData().items[0]; as top) {
+            <span class="donut-center-val">{{ top.share }}%</span>
+            <span class="donut-center-name">{{ top.name }}</span>
+          } @else {
+            <span class="donut-center-val">—</span>
+            <span class="donut-center-name">No mix</span>
+          }
+        </div>
+      </div>
+
+      <!-- Methods Breakdown Bars -->
+      <div class="methods-list">
+        @for (item of methodMixData().items; track item.name) {
+          <div class="method-item">
+            <div class="method-meta">
+              <span class="color-dot" [style.background-color]="item.color"></span>
+              <strong class="method-name">{{ item.name }}</strong>
+              <span class="method-pct">{{ item.share }}%</span>
+            </div>
+            <div class="method-bar-bg">
+              <div
+                class="method-bar-fill"
+                [style.width.%]="item.share"
+                [style.background-color]="item.color"
+              ></div>
+            </div>
+          </div>
+        }
+      </div>
+    </article>
+  </section>
+
+  <!-- ── Finance Queue (read with the user's token) ──────────────────────── -->
+  @if (financeQueue().length) {
+    <article class="panel-section finance-queue-section">
+      <header class="panel-head">
+        <div class="head-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          <h3>Finance Queue</h3>
+        </div>
+        <span class="panel-badge">Live from Payment</span>
+      </header>
+
+      <div class="finance-queue">
+        @for (item of financeQueue(); track item.key) {
+          <a [routerLink]="item.path" [queryParams]="item.query" class="queue-item">
+            <div class="queue-desc">
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.status === 'unavailable' ? 'Payment unavailable' : item.hint }}</span>
+            </div>
+            <span class="queue-pill" [class.warn]="(item.count ?? 0) > 0" [class.ok]="item.count === 0">
+              {{ item.count == null ? '—' : item.count }}
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="arrow-icon"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+        }
+      </div>
+    </article>
+  }
+
+  <!-- ── Gateway Health & Operational Work Queue ────────────────────────── -->
+  <section class="grid-2-sections">
+    <!-- Gateway Health -->
+    <article class="panel-section">
+      <header class="panel-head">
+        <div class="head-title">
+          <span class="pulse-indicator"></span>
+          <h3>Gateway Telemetry & Health</h3>
+        </div>
+        @if (activeProviders().total > 0) {
+          <span class="uptime-badge">{{ activeProviders().active }}/{{ activeProviders().total }} active</span>
+        }
+      </header>
+
+      <div class="gateway-list">
+        @for (p of providerHealthItems(); track p.name) {
+          <div class="gateway-row">
+            <div class="gw-left">
+              <span class="status-radar" [attr.data-tone]="p.tone"></span>
+              <div class="gw-info">
+                <strong class="gw-name">{{ p.name }}</strong>
+                <span class="gw-status" [attr.data-tone]="p.tone">{{ p.status }}</span>
+              </div>
+            </div>
+            <div class="gw-right">
+              <div class="latency-bar-wrap">
+                <span class="latency-val">{{ p.latency }}</span>
+                <div class="latency-meter">
+                  <span class="meter-bar" [attr.data-tone]="p.tone"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-inline">No provider health data.</div>
+        }
+      </div>
+    </article>
+
+    <!-- Operational Work Queue -->
+    <article class="panel-section">
+      <header class="panel-head">
+        <div class="head-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          <h3>Operational Work Queue</h3>
+        </div>
+        <span class="panel-badge">Requires Review</span>
+      </header>
+
+      <div class="action-queue">
+        @for (link of workQueueLinks(); track link.path + link.label) {
+          <a [routerLink]="link.path" class="queue-item">
+            <div class="queue-icon blue">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+            </div>
+            <div class="queue-desc">
+              <strong>{{ link.label }}</strong>
+              <span>{{ link.status === 'ok' ? 'Ready for review' : link.status }}</span>
+            </div>
+            <span class="queue-pill" [class.warn]="(link.count ?? 0) > 0" [class.ok]="!link.count">
+              {{ link.count == null ? '—' : link.count }}
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="arrow-icon"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+        } @empty {
+          <div class="empty-inline">No work-queue items.</div>
+        }
+      </div>
+    </article>
+  </section>
+
+  <!-- ── Recent Transactions Feed ───────────────────────────────────────── -->
+  <article class="panel-section txns-section">
+    <header class="panel-head">
+      <div class="head-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <h3>Real-time Transaction Stream</h3>
+      </div>
+      <a routerLink="/transactions" class="view-all-link">
+        <span>View all transactions</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </header>
+
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Reference ID</th>
+            <th>Merchant Partner</th>
+            <th>Channel</th>
+            <th class="num">Amount</th>
+            <th>Status</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (txn of recentTxnList(); track txn.id) {
+            <tr>
+              <td>
+                <span class="mono-hash">{{ txn.ref }}</span>
+              </td>
+              <td>
+                <div class="merchant-cell">
+                  <div class="m-avatar">{{ txn.merchant.slice(0, 1) }}</div>
+                  <span class="m-name-txt">{{ txn.merchant }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="channel-pill" [attr.data-channel]="txn.method">{{ txn.method }}</span>
+              </td>
+              <td class="num">
+                <span class="amount-val">{{ txn.amount }}</span>
+              </td>
+              <td>
+                <span class="modern-status" [attr.data-status]="txn.status">
+                  <span class="status-dot"></span>
+                  {{ txn.status }}
+                </span>
+              </td>
+              <td>
+                <span class="time-txt">{{ txn.time }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                <div class="empty-inline">
+                  @switch (recentStatus()) {
+                    @case ('loading') { Loading recent transactions… }
+                    @case ('unavailable') { Payment is unavailable. }
+                    @case ('forbidden') { You don't have access to transactions. }
+                    @default { No recent transactions. }
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+</div>

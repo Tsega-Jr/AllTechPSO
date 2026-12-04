@@ -1,0 +1,302 @@
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a routerLink="/merchants">Merchants</a><span>/</span><span>Applications</span></div>
+    <h1>Merchant Applications</h1>
+    <p>KYB items in Under Review — start review, request information, or reject.</p>
+  </div>
+</div>
+
+@if (fromSeed()) {
+  <p class="alert">Showing seed data — Merchant API is unavailable.</p>
+}
+
+@if (loading()) { <div class="loading-row"><span class="spinner"></span> Loading applications…</div> }
+@else if (error()) {
+  <div class="empty-state">
+    <div class="empty-mark">A</div>
+    <h2>Could not load applications</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+}
+@else {
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Business Name</th><th>TIN</th><th>Status</th><th>KYB</th><th>Risk</th><th>Submitted</th><th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of items()?.items ?? []; track m.id) {
+          <tr>
+            <td>
+              <div class="person">
+                <div class="avatar">{{ initial(m) }}</div>
+                <div>
+                  <div class="person-name">{{ displayName(m) }}</div>
+                  <div class="person-sub">{{ m.tradingName ?? m.name }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="mono">{{ m.tin ?? '—' }}</td>
+            <td><span class="status-pill" [attr.data-status]="m.status">{{ m.status }}</span></td>
+            <td><span class="status-pill" [attr.data-status]="m.kybState">{{ m.kybState }}</span></td>
+            <td><span class="status-pill" [attr.data-status]="m.riskTier">{{ m.riskTier }}</span></td>
+            <td class="muted">{{ fmtDate(m.createdAtUtc) }}</td>
+            <td class="num row-actions">
+              <button class="icon-btn" type="button" title="Review" (click)="openDetail(m)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+              @if (canApprove && hasOnboardingDecision(m.status)) {
+                <a class="icon-btn" title="Open decision actions" aria-label="Open decision actions"
+                  [routerLink]="['/merchants', m.id]" [queryParams]="{ tab: 'actions' }">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1d9b6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </a>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7">
+            <div class="empty-inline">No pending applications. All caught up!</div>
+          </td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if ((items()?.totalPages ?? 0) > 1) {
+    <div class="pager">
+      <button class="btn btn-ghost btn-sm" [disabled]="page() <= 1" (click)="goTo(page()-1)">Previous</button>
+      <span>Page {{ page() }} of {{ items()?.totalPages }}</span>
+      <button class="btn btn-ghost btn-sm" [disabled]="page() >= (items()?.totalPages ?? 1)" (click)="goTo(page()+1)">Next</button>
+    </div>
+  }
+}
+
+@if (detailOpen()) {
+  <div class="scrim" (click)="closeDetail()"></div>
+  <aside class="drawer drawer-wide">
+    <div class="drawer-head">
+      <div>
+        <h3>{{ displayName(profile() ?? selected()) }}</h3>
+        <p>Application Review</p>
+      </div>
+      <button class="icon-btn" type="button" (click)="closeDetail()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    @if (detailLoading() && !profile()) {
+      <div class="loading-row"><span class="spinner"></span> Loading…</div>
+    } @else if (profile(); as m) {
+      <div class="tabs">
+        @for (tab of drawerTabs; track tab) {
+          <button class="tab-btn" [class.active]="activeTab() === tab" type="button" (click)="setTab(tab)">{{ tab | titlecase }}</button>
+        }
+      </div>
+
+      @if (activeTab() === 'overview') {
+        <dl class="facts">
+          <div><dt>Legal Name</dt><dd>{{ m.legalName ?? m.name }}</dd></div>
+          <div><dt>Trading Name</dt><dd>{{ m.tradingName ?? '—' }}</dd></div>
+          <div><dt>TIN</dt><dd class="mono">{{ m.tin ?? '—' }}</dd></div>
+          <div><dt>Status</dt><dd><span class="status-pill" [attr.data-status]="m.status">{{ m.status }}</span></dd></div>
+          <div><dt>Risk Tier</dt><dd><span class="status-pill" [attr.data-status]="m.riskTier">{{ m.riskTier }}</span></dd></div>
+          <div><dt>Risk flags</dt><dd>
+            @if (riskFlags().length === 0) { — }
+            @for (f of riskFlags(); track f.code) {
+              <span class="chips-item" [attr.data-status]="f.severity">{{ f.label }}</span>
+            }
+          </dd></div>
+          <div><dt>Entity</dt><dd>{{ m.legalEntityType }}</dd></div>
+          <div><dt>Registration No.</dt><dd class="mono">{{ m.registrationNumber ?? '—' }}</dd></div>
+          <div><dt>Sector</dt><dd>{{ m.businessSector ?? '—' }}</dd></div>
+          <div><dt>Address</dt><dd>{{ m.physicalAddress ?? '—' }}</dd></div>
+          <div><dt>Country</dt><dd>{{ m.country || '—' }}</dd></div>
+          <div><dt>Support Email</dt><dd>{{ m.maskedSupportEmail ?? '—' }}</dd></div>
+          <div><dt>Support Phone</dt><dd class="mono">{{ m.maskedSupportPhone ?? '—' }}</dd></div>
+          <div><dt>Website</dt><dd>{{ m.website ?? '—' }}</dd></div>
+          <div><dt>Submitted</dt><dd>{{ fmtDate(m.createdAtUtc) }}</dd></div>
+          <div><dt>Suspended</dt><dd>{{ fmtDate(m.suspendedAtUtc) }}</dd></div>
+          <div><dt>Closed</dt><dd>{{ fmtDate(m.closedAtUtc) }}</dd></div>
+          <div><dt>Parent</dt><dd>{{ m.hierarchy.parentMerchantName ?? '—' }}</dd></div>
+        </dl>
+        @if (m.hierarchy.childMerchants.length > 0) {
+          <h4>Child merchants</h4>
+          <ul class="timeline">
+            @for (c of m.hierarchy.childMerchants; track c.id) {
+              <li>
+                <div class="tl-dot"></div>
+                <div class="tl-body">
+                  <div class="tl-label">{{ c.name }} · {{ c.relationship }}</div>
+                  <div class="tl-note">{{ c.status }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @if (activeTab() === 'users') {
+        <ul class="timeline">
+          @for (u of opsUsers(); track u.id) {
+            <li>
+              <div class="tl-dot"></div>
+              <div class="tl-body">
+                <div class="tl-label">{{ u.fullName }} · {{ u.role }}</div>
+                <div class="tl-note">{{ u.maskedEmail }} · {{ u.maskedPhone }} · {{ u.status }}</div>
+              </div>
+            </li>
+          } @empty {
+            <li><div class="tl-body"><div class="tl-note">No staff-ops users for this merchant.</div></div></li>
+          }
+        </ul>
+      }
+
+      @if (activeTab() === 'transactions') {
+        <app-owner-unavailable
+          feature="Merchant transactions"
+          owner="Payment"
+          needs="a transaction list filtered by merchant"
+          [compact]="true" />
+      }
+
+      @if (activeTab() === 'review') {
+        @if (detailLoading() && !review()) {
+          <div class="loading-row"><span class="spinner"></span> Loading review…</div>
+        } @else if (review(); as r) {
+          <dl class="facts">
+            <div><dt>KYB</dt><dd>{{ r.checklist.verificationStatus }} ({{ r.checklist.verifiedCount }}/{{ r.checklist.totalRequired }})</dd></div>
+            <div><dt>Uploaded</dt><dd>{{ r.checklist.uploadedCount }} required docs</dd></div>
+            <div><dt>Application</dt><dd>{{ r.currentApplicationStatus ?? r.currentStatus }}</dd></div>
+            <div><dt>Sector</dt><dd>{{ r.businessInfo.businessSector ?? '—' }}</dd></div>
+            <div><dt>Address</dt><dd>{{ r.businessInfo.physicalAddress ?? '—' }}</dd></div>
+          </dl>
+          <h4>KYB requirements</h4>
+          <ul class="timeline">
+            @for (req of r.checklist.requirements; track req.documentType) {
+              <li>
+                <div class="tl-dot"></div>
+                <div class="tl-body">
+                  <div class="tl-label">{{ req.name || req.documentType }}{{ req.required ? ' · required' : '' }}</div>
+                  <div class="tl-note">{{ req.status ?? '—' }}</div>
+                </div>
+              </li>
+            } @empty {
+              <li><div class="tl-body"><div class="tl-note">No checklist items.</div></div></li>
+            }
+          </ul>
+          <h4>Owners</h4>
+          <ul class="timeline">
+            @for (o of r.beneficialOwners; track o.id) {
+              <li>
+                <div class="tl-dot"></div>
+                <div class="tl-body">
+                  <div class="tl-label">{{ o.fullName }}{{ o.isPep ? ' · PEP' : '' }}</div>
+                  <div class="tl-note">{{ o.ownershipPercentage ?? '—' }}% · {{ o.nationality ?? '—' }} · {{ o.idType ?? '—' }}</div>
+                  <div class="tl-time">DOB {{ fmtDate(o.dateOfBirth) }} · PEP checked {{ fmtDate(o.pepCheckedAtUtc) }}</div>
+                </div>
+              </li>
+            } @empty {
+              <li><div class="tl-body"><div class="tl-note">No beneficial owners on file.</div></div></li>
+            }
+          </ul>
+          <h4>Representatives</h4>
+          <ul class="timeline">
+            @for (rep of r.representatives; track rep.userId) {
+              <li>
+                <div class="tl-dot"></div>
+                <div class="tl-body">
+                  <div class="tl-label">{{ rep.fullName }} · {{ rep.status }}</div>
+                  <div class="tl-note">{{ rep.maskedEmail }} · {{ rep.maskedPhone }}</div>
+                </div>
+              </li>
+            } @empty {
+              <li><div class="tl-body"><div class="tl-note">No representatives on file.</div></div></li>
+            }
+          </ul>
+          <h4>Settlement account</h4>
+          @if (r.settlementAccount; as acct) {
+            <dl class="facts">
+              <div><dt>Bank</dt><dd>{{ acct.bankName }}</dd></div>
+              <div><dt>Account</dt><dd class="mono">{{ acct.maskedAccountNumber }}</dd></div>
+              <div><dt>Holder</dt><dd>{{ acct.accountHolderName }}</dd></div>
+              <div><dt>Currency</dt><dd>{{ acct.currency }}</dd></div>
+              <div><dt>Status</dt><dd>{{ acct.status }}</dd></div>
+              <div><dt>Verified</dt><dd>{{ fmtDate(acct.verifiedAtUtc) }}</dd></div>
+            </dl>
+          } @else {
+            <p class="muted">No settlement account on file.</p>
+          }
+          <h4>Notes</h4>
+          <ul class="timeline">
+            @for (n of r.notes; track n.id) {
+              <li>
+                <div class="tl-dot"></div>
+                <div class="tl-body">
+                  <div class="tl-label">{{ n.reviewerEmail ?? 'staff' }}</div>
+                  <div class="tl-time">{{ fmtDate(n.createdAtUtc) }}</div>
+                  <div class="tl-note">{{ n.notes }}</div>
+                </div>
+              </li>
+            } @empty {
+              <li><div class="tl-body"><div class="tl-note">No review notes yet.</div></div></li>
+            }
+          </ul>
+          @if (canEdit) {
+            <div class="field" style="margin-top:8px">
+              <span>Review note</span>
+              <textarea [value]="noteDraft()" (input)="noteDraft.set(valueOf($event))" placeholder="At least 3 characters…" rows="3"></textarea>
+            </div>
+            <button class="btn btn-ghost" type="button" [disabled]="noteBusy()" (click)="addNote()">
+              {{ noteBusy() ? 'Saving…' : 'Add note' }}
+            </button>
+          }
+        }
+      }
+
+      @if (activeTab() === 'documents') {
+        <ul class="timeline">
+          @for (d of documents(); track d.id) {
+            <li>
+              <div class="tl-dot"></div>
+              <div class="tl-body">
+                <div class="tl-label">{{ d.documentTitle || d.documentType }} · {{ d.status }}</div>
+                <div class="tl-time">Up {{ fmtDate(d.uploadedAtUtc) }} · Rev {{ fmtDate(d.reviewedAtUtc) }} · Exp {{ fmtDate(d.expiresAtUtc) }}</div>
+                @if (d.fileName) { <div class="tl-note">{{ d.fileName }}</div> }
+                @if (d.remark) { <div class="tl-note">{{ d.remark }}</div> }
+                @if (d.rejectionReason) { <div class="tl-note">Rejected: {{ d.rejectionReason }}</div> }
+                <div class="decision-actions" style="margin-top:8px">
+                  <button class="btn btn-ghost btn-sm" type="button" [disabled]="openBusy() === d.id" (click)="openDocument(d)">
+                    {{ openBusy() === d.id ? 'Opening…' : 'Open' }}
+                  </button>
+                  @if (canApprove) {
+                    <button class="btn btn-primary btn-sm" type="button" [disabled]="verifyBusy() === d.id" (click)="verifyDocument(d, DocumentVerificationVerdict.Verified)">Verify</button>
+                    <button class="btn btn-danger btn-sm" type="button" [disabled]="verifyBusy() === d.id" (click)="verifyDocument(d, DocumentVerificationVerdict.Rejected)">Reject</button>
+                  }
+                </div>
+              </div>
+            </li>
+          } @empty {
+            <li><div class="tl-body"><div class="tl-note">No documents uploaded.</div></div></li>
+          }
+        </ul>
+      }
+
+      @if (activeTab() === 'decision') {
+        @if (canApprove) {
+          <p class="muted">
+            Current status: <strong>{{ m.status }}</strong>.
+            Review, information requests, approval and rejection are made in the merchant's Actions tab.
+          </p>
+          <div class="decision-actions">
+            <a class="btn btn-primary" [routerLink]="['/merchants', m.id]" [queryParams]="{ tab: 'actions' }">Open Actions tab</a>
+          </div>
+        } @else {
+          <div class="access-denied"><h2>No Permission</h2><p>You need <span class="mono">merchants.approve</span> to make decisions.</p></div>
+        }
+      }
+    }
+  </aside>
+}

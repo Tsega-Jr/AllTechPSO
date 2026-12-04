@@ -1,0 +1,117 @@
+@if (record(); as s) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span><a routerLink="/settlements">Settlements</a><span class="sep">/</span><span>Settlement</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1 class="mono">{{ s.batchReference }}</h1>
+      <p>{{ merchants.name(s.merchantId) }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/settlements">Settlements</a>
+      <app-fin-badge [label]="s.status" />
+    </div>
+  </div>
+
+  @if (banner(); as b) { <div class="banner" [attr.data-tone]="b.tone">{{ b.text }}</div> }
+  @if (steps(); as st) { <app-fin-stepper [steps]="st" [approvalId]="approval()?.id ?? null" /> }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Batch</span><button class="copy-btn" type="button" (click)="copy(s.id)">{{ s.id }}</button></div>
+    <div class="fact"><span>Period</span><strong>{{ day(s.periodStartUtc) }} – {{ day(s.periodEndUtc) }}</strong></div>
+    <div class="fact"><span>Gross</span><strong>{{ money(s.grossAmount, s.currency) }}</strong></div>
+    <div class="fact"><span>Fees</span><strong>{{ money(s.fees, s.currency) }}</strong></div>
+    <div class="fact"><span>Refunds</span><strong>{{ money(s.refundDeductions, s.currency) }}</strong></div>
+    <div class="fact"><span>Chargebacks</span><strong>{{ money(s.chargebacks, s.currency) }}</strong></div>
+    <div class="fact"><span>Reserves</span><strong>{{ money(s.reserves, s.currency) }}</strong></div>
+    <div class="fact"><span>Adjustments</span><strong>{{ money(s.adjustments, s.currency) }}</strong></div>
+    <div class="fact"><span>Net payable</span><strong>{{ money(s.netAmount, s.currency) }}</strong></div>
+    <div class="fact"><span>Transactions</span><strong>{{ s.includedTransactionCount }}</strong></div>
+    <div class="fact"><span>Reconciliation</span><strong>{{ humanize(s.reconciliationStatus) }}</strong></div>
+    <div class="fact"><span>Approval</span><strong>{{ approvalLabel(approval()) }}</strong></div>
+  </div>
+
+  @if (actionsFor(s); as actions) {
+    @if (actions.length) {
+      <div class="page-actions" style="margin-bottom: 12px">
+        @for (a of actions; track a.actionType) {
+          <button class="btn btn-sm btn-primary" type="button" [disabled]="isPending(a)" (click)="ask(a)">{{ isPending(a) ? 'Waiting for approval' : a.label }}</button>
+        }
+      </div>
+    }
+  }
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h3>Included items</h3><span class="panel-note">{{ items()?.length ?? 0 }} rows</span></div>
+        <div class="panel-body">
+          @if (items() === null) {
+            <div class="skel-row"></div>
+          } @else if (!items()!.length) {
+            <p class="side-note">Payment returned no items for this batch.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table">
+                <thead><tr><th>Item</th><th>Payment attempt</th><th class="num">Amount</th><th class="num">Fee</th></tr></thead>
+                <tbody>
+                  @for (i of items(); track i.id) {
+                    <tr>
+                      <td class="mono">{{ shortId(i.id) }}</td>
+                      <td class="mono">{{ shortId(i.paymentAttemptId) }}</td>
+                      <td class="num">{{ money(i.amount, i.currency) }}</td>
+                      <td class="num">{{ money(i.feeAmount, i.currency) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>History</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (e of timeline(); track $index) {
+              <li><span><strong>{{ humanize(e.event) }}</strong> · {{ humanize(e.status) }}@if (e.detail) {<br /><small>{{ e.detail }}</small>}</span><small>{{ when(e.atUtc) }}</small></li>
+            } @empty { <li>No entries yet.</li> }
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Approval requests</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (a of history(); track a.id) {
+              <li>
+                <span><a [routerLink]="['/approvals', a.id]">{{ actionLabel(a.actionType) }}</a><br /><small>{{ a.reason }}</small></span>
+                <span><app-fin-badge [label]="approvalLabel(a)" [tone]="approvalTone(a)" [raw]="true" /><br /><small>{{ when(a.requestedAtUtc) }}</small></span>
+              </li>
+            } @empty { <li>No approval has been requested for this batch.</li> }
+          </ul>
+        </div>
+      </section>
+    </div>
+    <aside class="panel"><div class="panel-body">
+      <h3>How to read this</h3>
+      <p class="side-note">Authorizing a batch creates the obligation to pay the merchant. It does not move money; the payout is a separate transfer that can still fail.</p>
+      <p class="side-note">Settlement authorization usually needs two approvers with different roles. Recalculation recomputes the totals from the ledger without posting entries. Holding a batch is not offered: Payment has no internal endpoint for it yet.</p>
+      <div class="kv"><span>Created</span><strong>{{ when(s.createdAtUtc) }}</strong></div>
+    </div></aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Settlement" owner="Payment" />
+} @else {
+  <div class="empty-state"><h2>Settlement not found</h2><p>{{ error() || 'Payment has no settlement batch with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/settlements">Back to settlements</a></p></div>
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'" [tone]="a.tone ?? 'primary'"
+                         [busy]="submitting()" (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

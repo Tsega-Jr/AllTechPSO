@@ -1,0 +1,31 @@
+.owner-unavailable {
+  background: #fff;
+  border: 1px dashed #c9dbe6;
+  border-radius: 14px;
+  padding: 48px 32px;
+  text-align: center;
+}
+
+.owner-unavailable.compact { padding: 24px 20px; border-radius: 10px; }
+
+.mark {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  background: var(--gradient-primary);
+  color: var(--xpay-gold);
+  font-weight: 800;
+  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compact .mark { width: 36px; height: 36px; border-radius: 10px; font-size: 1rem; margin-bottom: 10px; }
+
+h2 { font-size: 1.2rem; color: var(--xpay-navy); margin: 0 0 10px; }
+.compact h2 { font-size: 1rem; }
+
+p { max-width: 560px; margin: 0 auto; color: var(--xpay-text-soft); font-size: 0.92rem; }
+.compact p { font-size: 0.85rem; }

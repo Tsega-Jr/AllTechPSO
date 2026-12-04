@@ -1,0 +1,88 @@
+<div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Invoices
+    </h1>
+    <p>Generate, issue, and monitor direct digital payment invoices for your customers.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <article class="panel">
+    <header class="panel-head">
+      <h3>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        New Invoice
+      </h3>
+      <span class="panel-note">Create Bill</span>
+    </header>
+
+    <form (ngSubmit)="createInvoice()">
+      <label class="field">
+        <span>Customer / Organization name <strong style="color:#d9534f">*</strong></span>
+        <input type="text" name="customer" [(ngModel)]="customer" required placeholder="e.g. Nile Logistics PLC" />
+      </label>
+
+      <label class="field">
+        <span>Invoice Amount (ETB) <strong style="color:#d9534f">*</strong></span>
+        <input type="text" name="amount" [(ngModel)]="amount" required placeholder="e.g. 5,000.00" inputmode="decimal" />
+      </label>
+
+      <button class="btn btn-gold" type="submit" style="width:100%">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        Create &amp; Issue Invoice
+      </button>
+    </form>
+
+    @if (created) {
+      <div class="auth-success" style="margin-top: 18px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span>Invoice generated successfully! Notification and payment link sent to customer.</span>
+      </div>
+    }
+  </article>
+
+  <article class="panel">
+    <header class="panel-head">
+      <h3>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+        Recent Invoices
+      </h3>
+      <span class="panel-note">Live Overview</span>
+    </header>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Customer</th>
+            <th class="num">Amount (ETB)</th>
+            <th>Status</th>
+            <th>Due Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (inv of invoices; track inv.number) {
+            <tr>
+              <td class="mono">
+                <span style="background:#f1f6fa;padding:4px 8px;border-radius:6px;border:1px solid #e2eaf1;">{{ inv.number }}</span>
+              </td>
+              <td>
+                <div style="font-weight:600;color:var(--xpay-navy)">{{ inv.customer }}</div>
+              </td>
+              <td class="num" style="font-size:0.92rem;color:var(--xpay-navy)">{{ inv.amount }}</td>
+              <td>
+                <span class="status-pill" [attr.data-status]="inv.status">{{ inv.status }}</span>
+              </td>
+              <td>
+                <span class="muted">{{ inv.due }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+</div>

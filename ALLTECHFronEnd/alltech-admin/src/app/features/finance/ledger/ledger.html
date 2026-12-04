@@ -1,0 +1,137 @@
+<nav class="crumbs" aria-label="Breadcrumb"><span>Financial Operations</span><span class="sep">/</span><span>Ledger</span></nav>
+<div class="page-head">
+  <div>
+    <h1>Ledger</h1>
+    <p>Payment's double-entry ledger. Balances and entries are read-only; corrections are posted as approved adjustments.</p>
+  </div>
+  <div class="page-actions">
+    @if (canAdjust()) {
+      <button class="btn btn-primary btn-sm" type="button" (click)="adjustOpen.set(true)">Request adjustment</button>
+    }
+  </div>
+</div>
+
+@if (merchantId()) {
+  <div class="banner" data-tone="info">
+    Showing ledger rows for {{ owner(merchantId()) }}.
+    <button class="btn btn-ghost btn-xs" type="button" style="margin-left: 8px" (click)="clearMerchant()">Show all merchants</button>
+  </div>
+}
+
+<div class="fin-tabs" role="tablist">
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'accounts'" (click)="show('accounts')">Accounts</button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'entries'" (click)="show('entries')">Entries</button>
+</div>
+
+@if (tab() === 'accounts') {
+  <form class="filters" (submit)="$event.preventDefault(); accounts.reset()">
+    <label class="search-box"><input type="search" placeholder="Search account name or type" [value]="accSearch()" (input)="accSearch.set(inputValue($event))" /></label>
+    <label class="filter-group"><span>Currency</span>
+      <select [value]="accCurrency()" (change)="accCurrency.set(inputValue($event)); accounts.reset()">
+        <option value="">All</option>
+        @for (c of currencies; track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+    </label>
+    <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="clearAccountFilters()">Clear</button>
+  </form>
+
+  @if (accounts.unavailable()) {
+    <app-owner-unavailable feature="Ledger" owner="Payment" />
+  } @else {
+    <section class="panel">
+      <div class="panel-body">
+        @if (accounts.error(); as e) {
+          <p class="side-note">{{ e }}</p>
+        } @else if (accounts.loading() && !accounts.loaded()) {
+          <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+        } @else if (!accounts.rows().length) {
+          <p class="side-note">No ledger accounts match these filters.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="proto-table">
+              <thead><tr><th>Account</th><th>Type</th><th>Owner</th><th>Currency</th><th class="num">Debits</th><th class="num">Credits</th><th class="num">Balance</th></tr></thead>
+              <tbody>
+                @for (a of accounts.rows(); track a.id) {
+                  <tr (click)="openAccount(a)">
+                    <td><strong>{{ a.name }}</strong><br /><span class="mono" style="font-size: 11.5px">{{ shortId(a.id) }}</span></td>
+                    <td><app-fin-badge [label]="a.type" tone="info" /></td>
+                    <td>{{ owner(a.merchantId) }}</td>
+                    <td>{{ a.currency }}</td>
+                    <td class="num">{{ money(a.debitTotal, a.currency) }}</td>
+                    <td class="num">{{ money(a.creditTotal, a.currency) }}</td>
+                    <td class="num" [class.num-neg]="a.balance < 0"><strong>{{ money(a.balance, a.currency) }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-fin-pager [query]="accounts" />
+        }
+      </div>
+    </section>
+  }
+} @else {
+  <form class="filters" (submit)="$event.preventDefault(); entries.reset()">
+    <label class="search-box"><input type="search" placeholder="Search description" [value]="entSearch()" (input)="entSearch.set(inputValue($event))" /></label>
+    <label class="filter-group"><span>Type</span>
+      <select [value]="entType()" (change)="entType.set(inputValue($event)); entries.reset()">
+        <option value="">All</option><option value="debit">Debit</option><option value="credit">Credit</option>
+      </select>
+    </label>
+    <label class="filter-group"><span>Currency</span>
+      <select [value]="entCurrency()" (change)="entCurrency.set(inputValue($event)); entries.reset()">
+        <option value="">All</option>
+        @for (c of currencies; track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+    </label>
+    <label class="filter-group"><span>Transaction id</span>
+      <input type="text" placeholder="Full id" [value]="transactionId()" (input)="transactionId.set(inputValue($event))" />
+    </label>
+    <label class="filter-group"><span>From</span><input type="date" [value]="entStart()" (change)="entStart.set(inputValue($event)); entries.reset()" /></label>
+    <label class="filter-group"><span>To</span><input type="date" [value]="entEnd()" (change)="entEnd.set(inputValue($event)); entries.reset()" /></label>
+    <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="clearEntryFilters()">Clear</button>
+  </form>
+
+  @if (entries.unavailable()) {
+    <app-owner-unavailable feature="Ledger" owner="Payment" />
+  } @else {
+    <section class="panel">
+      <div class="panel-body">
+        @if (entries.error(); as e) {
+          <p class="side-note">{{ e }}</p>
+        } @else if (entries.loading() && !entries.loaded()) {
+          <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+        } @else if (!entries.rows().length) {
+          <p class="side-note">No ledger entries match these filters.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="proto-table">
+              <thead><tr><th>Entry</th><th>Account</th><th>Owner</th><th>Transaction</th><th>Type</th><th class="num">Amount</th><th>Description</th><th>Posted</th></tr></thead>
+              <tbody>
+                @for (e of entries.rows(); track e.id) {
+                  <tr [routerLink]="['/ledger/accounts', e.accountId]">
+                    <td class="mono">{{ shortId(e.id) }}@if (e.reversalOfEntryId) {<br /><small>reverses {{ shortId(e.reversalOfEntryId) }}</small>}</td>
+                    <td>{{ humanize(e.accountType) }}</td>
+                    <td>{{ owner(e.merchantId) }}</td>
+                    <td class="mono">{{ shortId(e.transactionId) }}</td>
+                    <td><app-fin-badge [label]="e.entryType" [tone]="e.entryType === 'credit' ? 'good' : 'info'" /></td>
+                    <td class="num">{{ money(e.amount, e.currency) }}</td>
+                    <td>{{ e.description || '—' }}</td>
+                    <td>{{ when(e.postingDateUtc) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-fin-pager [query]="entries" />
+        }
+      </div>
+    </section>
+  }
+}
+
+@if (adjustOpen()) {
+  <app-ledger-adjustment-dialog (submitted)="adjusted($event)" (cancelled)="adjustOpen.set(false)" />
+}

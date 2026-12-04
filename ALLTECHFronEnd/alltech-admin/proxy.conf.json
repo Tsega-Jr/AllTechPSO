@@ -1,0 +1,252 @@
+{
+  "/api/v1/auth": {
+    "target": "http://localhost:7091",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/users": {
+    "target": "http://localhost:7091",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/roles": {
+    "target": "http://localhost:7091",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/permissions": {
+    "target": "http://localhost:7091",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/audit": {
+    "target": "http://localhost:7091",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/merchants/*/history": {
+    "target": "http://localhost:7092",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/merchants/*/integration": {
+    "target": "http://localhost:7092",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/merchants/*/risk-flags": {
+    "target": "http://localhost:7092",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/merchants": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/system-settings": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/feature-flags": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/configuration-versions": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/operational-alerts": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/merchants/*/settings": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/merchants/*/document-requirements": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/merchants": {
+    "target": "http://localhost:7092",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/transactions": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/transactions/**": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/payment-intents": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/refunds": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/payouts": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/settlements": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/ledger": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/reconciliation": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/fees_invoices": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/disputes": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/risk": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/financial-exceptions": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/provider-integrations": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/merchant-integrations": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/provider-credentials": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/provider-endpoints": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/provider-capabilities": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/integration-health": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/routing-rules": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/providers": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/payout-schedules": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/settlement-schedules": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/reconciliation-schedules": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin/jobs": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/admin": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/document-types": {
+    "target": "http://localhost:7093",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/payments": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/merchant-integrations": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/provider-integrations": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/provider-credentials": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/provider-endpoints": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/provider-capabilities": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/integration-health": {
+    "target": "http://localhost:7094",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api": {
+    "target": "http://localhost:7091",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

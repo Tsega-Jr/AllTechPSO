@@ -1,0 +1,132 @@
+<div class="page-head">
+  <div>
+    <h1>Account security</h1>
+    <p>Two-factor authentication protects your account if your password is ever exposed.</p>
+  </div>
+</div>
+
+@if (forced && !status()?.enabled && step() !== 'codes') {
+  <p class="note">Two-factor authentication is required for XPay staff. Set it up to continue using the portal.</p>
+}
+@if (note()) {
+  <p class="note">{{ note() }}</p>
+}
+@if (error()) {
+  <p class="alert">{{ error() }}</p>
+}
+
+<section class="panel card">
+  @switch (step()) {
+    @case ('status') {
+      <div class="card-head">
+        <div>
+          <h2>Two-factor authentication</h2>
+          <p class="muted">An authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy…) gives a new 6-digit code every 30 seconds.</p>
+        </div>
+        @if (status(); as s) {
+          <span class="status-pill" [attr.data-status]="s.enabled ? 'Active' : 'Deactivated'">{{ s.enabled ? 'On' : 'Off' }}</span>
+        }
+      </div>
+
+      @if (status(); as s) {
+        @if (!s.enabled) {
+          <button class="btn btn-gold" type="button" [disabled]="busy()" (click)="startSetup()">Set up two-factor authentication</button>
+        } @else {
+          <dl class="facts">
+            <div><dt>Turned on</dt><dd>{{ fmtDate(s.enabledAtUtc) }}</dd></div>
+            <div><dt>Recovery codes left</dt><dd>{{ s.recoveryCodesRemaining }} of 10</dd></div>
+          </dl>
+          @if (s.recoveryCodesRemaining <= 3) {
+            <p class="hint">You are running low on recovery codes. Generate a new set.</p>
+          }
+
+          @switch (panel()) {
+            @case ('regenerate') {
+              <form class="inline-form" (submit)="$event.preventDefault(); regenerate()">
+                <p class="muted">New codes replace all the old ones.</p>
+                <label class="field">
+                  <span>Code from your authenticator app</span>
+                  <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [value]="code()" (input)="code.set(valueOf($event))" />
+                </label>
+                <div class="row">
+                  <button class="btn btn-ghost" type="button" (click)="panel.set('none')">Cancel</button>
+                  <button class="btn btn-gold" type="submit" [disabled]="busy()">Generate new codes</button>
+                </div>
+              </form>
+            }
+            @case ('disable') {
+              <form class="inline-form" (submit)="$event.preventDefault(); disable()">
+                <p class="muted">Confirm with your password and a code from your app (or a recovery code).</p>
+                <label class="field">
+                  <span>Password</span>
+                  <input type="password" autocomplete="current-password" [value]="password()" (input)="password.set(valueOf($event))" />
+                </label>
+                <label class="field">
+                  <span>Code</span>
+                  <input type="text" autocomplete="one-time-code" [value]="code()" (input)="code.set(valueOf($event))" />
+                </label>
+                <div class="row">
+                  <button class="btn btn-ghost" type="button" (click)="panel.set('none')">Cancel</button>
+                  <button class="btn btn-danger" type="submit" [disabled]="busy()">Turn off</button>
+                </div>
+              </form>
+            }
+            @default {
+              <div class="row">
+                <button class="btn btn-ghost" type="button" (click)="openPanel('regenerate')">New recovery codes</button>
+                @if (!s.required) {
+                  <button class="btn btn-ghost" type="button" (click)="openPanel('disable')">Turn off</button>
+                }
+              </div>
+              @if (s.required) {
+                <p class="hint">Required for staff accounts, so it can't be turned off. If you lose your phone, ask an administrator to reset it.</p>
+              }
+            }
+          }
+        }
+      } @else {
+        <p class="hint">Loading…</p>
+      }
+    }
+
+    @case ('setup') {
+      @if (setup(); as s) {
+        <h2>Set up your authenticator</h2>
+        <ol class="steps">
+          <li>Open your authenticator app and choose <strong>Add account</strong> → <strong>Enter a setup key</strong>.</li>
+          <li>
+            Enter this key (time-based):
+            <code class="secret">{{ s.secretKey }}</code>
+            <span class="muted small">On this phone? <a [href]="s.otpAuthUri">Open in authenticator app</a>.</span>
+          </li>
+          <li>Type the 6-digit code the app now shows for XPay.</li>
+        </ol>
+        <form class="inline-form" (submit)="$event.preventDefault(); confirmSetup()">
+          <label class="field">
+            <span>Code</span>
+            <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" [value]="code()" (input)="code.set(valueOf($event))" />
+          </label>
+          <div class="row">
+            <button class="btn btn-ghost" type="button" (click)="cancelSetup()">Cancel</button>
+            <button class="btn btn-gold" type="submit" [disabled]="busy()">Turn on</button>
+          </div>
+        </form>
+      }
+    }
+
+    @case ('codes') {
+      <h2>Save your recovery codes</h2>
+      <p class="muted">If you lose your phone, each of these codes lets you log in once. This is the only time they are shown.</p>
+      <ul class="codes">
+        @for (c of recoveryCodes(); track c) {
+          <li class="mono">{{ c }}</li>
+        }
+      </ul>
+      <div class="row">
+        <button class="btn btn-ghost" type="button" (click)="copyCodes()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+        <button class="btn btn-ghost" type="button" (click)="downloadCodes()">Download .txt</button>
+        <button class="btn btn-gold" type="button" (click)="finish()">I've saved them</button>
+      </div>
+    }
+  }
+</section>

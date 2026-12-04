@@ -1,0 +1,88 @@
+﻿.login-card {
+  max-width: 440px;
+  margin: 40px auto;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 24px;
+
+  .auth-logo {
+    height: 48px;
+    width: auto;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--xpay-navy);
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+}
+
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--xpay-gray-blue);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast);
+}
+
+.input-with-icon input {
+  padding-left: 42px !important;
+}
+
+.input-with-icon input:focus ~ .input-icon {
+  color: var(--xpay-bright-blue);
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: var(--xpay-gray-blue);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: color var(--transition-fast), background var(--transition-fast);
+
+  &:hover {
+    color: var(--xpay-navy);
+    background: rgba(8, 32, 84, 0.06);
+  }
+}
+
+.login-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: -4px 0 20px;
+}
+
+.forgot-link {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--xpay-dark-blue);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+
+  &:hover {
+    color: var(--xpay-bright-blue);
+    text-decoration: underline;
+  }
+}

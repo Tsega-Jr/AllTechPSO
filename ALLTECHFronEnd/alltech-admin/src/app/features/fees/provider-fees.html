@@ -1,0 +1,154 @@
+﻿<div class="page-head">
+  <div>
+    <div class="breadcrumb"><span>Financial Configuration</span><span>›</span><span>Provider Fee Configuration</span></div>
+    <h1>Provider fee configuration</h1>
+    <p>What payment providers charge ALL-Tech Payment. These are costs, not merchant-facing fees. Each provider has one active schedule at a time.</p>
+  </div>
+  @if (canManage) {
+    <button class="btn btn-primary btn-sm" type="button" (click)="openCreate()">+ New provider schedule</button>
+  }
+</div>
+
+@if (error()) { <div class="alert-box">{{ error() }}</div> }
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading provider schedules…</div>
+} @else {
+  @for (g of groups(); track g.providerCode) {
+    <section class="panel provider-group">
+      <div class="panel-head">
+        <h3>{{ g.providerCode }}</h3>
+        <span class="panel-note">{{ g.schedules.length }} version(s)</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Version</th><th>Name</th><th>Status</th><th>Effective</th><th>Cost rules</th><th>Approval</th><th></th></tr></thead>
+          <tbody>
+            @for (s of g.schedules; track s.id) {
+              <tr class="row-link" (click)="open(s)">
+                <td class="cell-title">v{{ s.versionNumber }}</td>
+                <td>{{ s.name }} <span class="cell-sub">{{ s.currency }}</span></td>
+                <td><span class="status-pill" [attr.data-status]="pillStatus(s.status)">{{ humanize(s.status) }}</span></td>
+                <td class="muted">{{ fmtDate(s.effectiveFromUtc) }}{{ s.effectiveToUtc ? ' → ' + fmtDate(s.effectiveToUtc) : '' }}</td>
+                <td>
+                  @for (r of s.rules; track r.id) { <span class="cell-sub">{{ r.transactionType }} · {{ r.paymentMethod || 'any' }}: {{ ruleSummary(r) }}</span> }
+                  @empty { <span class="muted">None</span> }
+                </td>
+                <td>@if (s.approvalRequestId) { <a class="mono" [routerLink]="['/approvals', s.approvalRequestId]" (click)="$event.stopPropagation()">{{ shortId(s.approvalRequestId) }}</a> } @else { — }</td>
+                <td>
+                  @if (canManage && (s.status === 'active' || s.status === 'retired') && !hasOpenDraft(s.providerCode)) {
+                    <button class="btn btn-ghost btn-xs" type="button" (click)="$event.stopPropagation(); newVersion(s)" [disabled]="busy()">New version</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @empty {
+    <div class="empty-state">
+      <h2>No provider cost schedules</h2>
+      <p>Record what each provider charges ALL-Tech Payment so costs can be compared with merchant pricing.</p>
+    </div>
+  }
+}
+
+@if (creating()) {
+  <div class="scrim" (click)="creating.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-head"><div><h3>New provider schedule</h3><p>Creates a draft. Add cost rules, then submit it for approval.</p></div>
+      <button class="icon-btn" type="button" (click)="creating.set(false)" aria-label="Close">✕</button></div>
+    <div class="field"><label for="ps-code">Provider code</label><input id="ps-code" placeholder="telebirr" [ngModel]="newCode()" (ngModelChange)="newCode.set($event)" /></div>
+    <div class="field"><label for="ps-name">Agreement name</label><input id="ps-name" placeholder="Telebirr 2026 agreement" [ngModel]="newName()" (ngModelChange)="newName.set($event)" /></div>
+    <div class="field"><label for="ps-cur">Currency</label><input id="ps-cur" maxlength="3" [ngModel]="newCurrency()" (ngModelChange)="newCurrency.set($event)" /></div>
+    <div class="field"><label for="ps-notes">Notes</label><textarea id="ps-notes" rows="3" [ngModel]="newNotes()" (ngModelChange)="newNotes.set($event)"></textarea></div>
+    <div class="drawer-foot actions-bar" style="justify-content: flex-end">
+      <button class="btn btn-ghost btn-sm" type="button" (click)="creating.set(false)" [disabled]="busy()">Cancel</button>
+      <button class="btn btn-primary btn-sm" type="button" (click)="create()"
+              [disabled]="busy() || newCode().trim().length < 2 || !newName().trim() || newCurrency().trim().length !== 3">Create draft</button>
+    </div>
+  </aside>
+}
+
+@if (selected(); as s) {
+  <div class="scrim" (click)="selected.set(null)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-head">
+      <div><h3>{{ s.providerCode }} · v{{ s.versionNumber }}</h3>
+        <p>{{ s.name }} · <span class="status-pill" [attr.data-status]="pillStatus(s.status)">{{ humanize(s.status) }}</span></p></div>
+      <button class="icon-btn" type="button" (click)="selected.set(null)" aria-label="Close">✕</button>
+    </div>
+
+    @if (s.status !== 'draft') {
+      <div class="banner">Read-only. {{ s.status === 'pending_approval' ? 'Waiting for approval.' : 'Create a new version to change provider costs.' }}</div>
+    }
+
+    <div class="section">
+      <h4>Cost rules</h4>
+      @for (r of s.rules; track r.id) {
+        <div class="rule-card">
+          <div class="rule-card-head">
+            <span class="cell-title">{{ r.transactionType }} · {{ r.paymentMethod || 'any method' }}</span>
+            <span class="rule-rate">{{ ruleSummary(r) }}</span>
+          </div>
+          @if (s.status === 'draft' && canManage) {
+            <div class="actions-bar" style="margin-top: 6px">
+              <button class="btn btn-ghost btn-xs" type="button" (click)="editRule(r)">Edit</button>
+              <button class="btn btn-ghost btn-xs" type="button" (click)="deleteRule(r)">Delete</button>
+            </div>
+          }
+        </div>
+      } @empty { <p class="hint">No cost rules yet.</p> }
+
+      @if (s.status === 'draft' && canManage && !ruleForm()) {
+        <button class="btn btn-ghost btn-xs" type="button" (click)="editRule(null)">+ Add cost rule</button>
+      }
+    </div>
+
+    @if (ruleForm(); as f) {
+      <div class="section panel"><div class="panel-body">
+        <div class="grid-2-fields">
+          <div class="field"><label for="pr-tx">Transaction type</label>
+            <select id="pr-tx" [ngModel]="f.transactionType" (ngModelChange)="patchRule('transactionType', $event)">
+              @for (t of transactionTypes; track t) { <option [value]="t">{{ t }}</option> }
+            </select></div>
+          <div class="field"><label for="pr-method">Payment method</label>
+            <input id="pr-method" list="pr-methods" placeholder="Any" [ngModel]="f.paymentMethod" (ngModelChange)="patchRule('paymentMethod', $event)" />
+            <datalist id="pr-methods">@for (m of paymentMethods; track m) { <option [value]="m"></option> }</datalist></div>
+          <div class="field wide"><label for="pr-calc">Calculation</label>
+            <select id="pr-calc" [ngModel]="f.calculationType" (ngModelChange)="patchRule('calculationType', $event)">
+              @for (c of calculationTypes; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+            </select></div>
+          @if (f.calculationType !== 'fixed') {
+            <div class="field"><label for="pr-pct">Percentage (%)</label>
+              <input id="pr-pct" type="number" step="0.01" min="0" max="100" [ngModel]="f.percent" (ngModelChange)="patchRule('percent', $event)" /></div>
+          }
+          @if (f.calculationType !== 'percentage') {
+            <div class="field"><label for="pr-fixed">Fixed ({{ s.currency }})</label>
+              <input id="pr-fixed" type="number" step="0.01" min="0" [ngModel]="f.fixedEtb" (ngModelChange)="patchRule('fixedEtb', $event)" /></div>
+          }
+          <div class="field"><label for="pr-min">Minimum ({{ s.currency }})</label>
+            <input id="pr-min" type="number" step="0.01" min="0" [ngModel]="f.minEtb" (ngModelChange)="patchRule('minEtb', $event)" /></div>
+          <div class="field"><label for="pr-max">Maximum ({{ s.currency }})</label>
+            <input id="pr-max" type="number" step="0.01" min="0" [ngModel]="f.maxEtb" (ngModelChange)="patchRule('maxEtb', $event)" /></div>
+        </div>
+        <div class="actions-bar" style="justify-content: flex-end">
+          <button class="btn btn-ghost btn-sm" type="button" (click)="ruleForm.set(null)" [disabled]="busy()">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="button" (click)="saveRule()" [disabled]="busy()">Save rule</button>
+        </div>
+      </div></div>
+    }
+
+    @if (s.status === 'draft' && canManage) {
+      <div class="drawer-foot">
+        <div class="field"><label for="ps-effective">Effective from (empty = on approval)</label>
+          <input id="ps-effective" type="datetime-local" [ngModel]="submitEffective()" (ngModelChange)="submitEffective.set($event)" /></div>
+        <div class="field"><label for="ps-reason">Reason</label>
+          <textarea id="ps-reason" rows="2" placeholder="e.g. New 2026 provider agreement" [ngModel]="submitReason()" (ngModelChange)="submitReason.set($event)"></textarea></div>
+        <button class="btn btn-gold btn-sm" type="button" (click)="submit()"
+                [disabled]="busy() || !s.rules.length || submitReason().trim().length < 5">Submit for approval</button>
+      </div>
+    }
+  </aside>
+}

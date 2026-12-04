@@ -1,0 +1,211 @@
+@if (provider(); as p) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/providers">Providers</a><span class="sep">/</span><span>{{ p.displayName }}</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>{{ p.displayName }}</h1>
+      <p><span class="mono">{{ p.providerCode }}</span> · {{ typeLabel(p.providerType) }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/providers">All providers</a>
+      <app-fin-badge [label]="p.status" [tone]="statusTone(p.status)" [raw]="true" />
+    </div>
+  </div>
+
+  @if (!supported()) {
+    <div class="banner" data-tone="danger">
+      Payment has no adapter for {{ p.providerCode }}. It cannot process payments or be activated until the
+      Payment module adds an integration for it.
+    </div>
+  }
+  @if (pendingApprovals().length) {
+    <div class="banner" data-tone="warn">
+      {{ pendingApprovals().length }} change(s) are waiting for approval. Payment applies them only after they are approved.
+    </div>
+  }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Code</span><strong class="mono">{{ p.providerCode }}</strong></div>
+    <div class="fact"><span>Type</span><strong>{{ typeLabel(p.providerType) }}</strong></div>
+    <div class="fact"><span>Configured</span><strong>{{ p.isConfigured ? 'Yes' : 'No' }}</strong></div>
+    <div class="fact"><span>Base URL</span><strong>{{ knownBaseUrl() ?? 'Not returned by Payment' }}</strong></div>
+  </div>
+
+  @if (canConfigure()) {
+    <div class="action-row">
+      @for (a of availability(); track a.target) {
+        <button class="btn btn-sm" type="button" [class.btn-primary]="a.tone === 'primary'" [class.btn-danger]="a.tone === 'danger'"
+                [disabled]="!!a.blockedReason || isPending(AVAILABILITY_ACTION)" [title]="a.blockedReason ?? ''"
+                (click)="askAvailability(a)">{{ a.label }}</button>
+      }
+      <button class="btn btn-ghost btn-sm" type="button" [disabled]="!supported() || isPending(LIVE_CONFIG_ACTION)"
+              (click)="editingConfig.set(true)">Edit configuration</button>
+      @if (isPending(AVAILABILITY_ACTION) || isPending(LIVE_CONFIG_ACTION)) {
+        <span class="blocked-note">A change is already waiting for approval.</span>
+      } @else {
+        @for (a of availability(); track a.target) {
+          @if (a.blockedReason) { <span class="blocked-note">{{ a.label }}: {{ a.blockedReason }}</span> }
+        }
+      }
+    </div>
+  }
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h3>Capabilities</h3></div>
+        <div class="panel-body">
+          @if (capabilities().rows === null) {
+            <div class="skel-row"></div><div class="skel-row"></div>
+          } @else if (capabilities().error) {
+            <p class="side-note">Could not load capabilities: {{ capabilities().error }}</p>
+          } @else {
+            <ul class="capability-list">
+              @for (c of capabilityList(); track c.capability) {
+                <li>
+                  <span [class.extra]="!c.core">{{ c.label }}</span>
+                  @if (c.enabled === null) {
+                    <app-fin-badge label="Not set" tone="muted" [raw]="true" />
+                  } @else if (c.enabled) {
+                    <app-fin-badge label="Enabled" tone="good" [raw]="true" />
+                  } @else {
+                    <app-fin-badge label="Disabled" tone="muted" [raw]="true" />
+                  }
+                </li>
+              }
+            </ul>
+            <p class="side-note" style="margin-top: 10px">Read-only: Payment has no admin API to change capabilities yet.</p>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Endpoints</h3></div>
+        <div class="panel-body">
+          @if (endpoints().rows === null) {
+            <div class="skel-row"></div>
+          } @else if (endpoints().error) {
+            <p class="side-note">Could not load endpoints: {{ endpoints().error }}</p>
+          } @else if (!endpoints().rows!.length) {
+            <p class="side-note">No endpoints are configured for this provider.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table">
+                <thead><tr><th>Name</th><th>Purpose</th><th>Method</th><th>URL</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (e of endpoints().rows; track e.id) {
+                    <tr>
+                      <td>{{ e.name }}</td>
+                      <td>{{ humanize(e.purpose) }}</td>
+                      <td class="mono">{{ e.httpMethod }}</td>
+                      <td class="mono">{{ e.url }}</td>
+                      <td><app-fin-badge [label]="e.isActive ? 'Active' : 'Inactive'" [tone]="e.isActive ? 'good' : 'muted'" [raw]="true" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Credentials</h3></div>
+        <div class="panel-body">
+          @if (credentials().rows === null) {
+            <div class="skel-row"></div>
+          } @else if (credentials().error) {
+            <p class="side-note">Could not load credentials: {{ credentials().error }}</p>
+          } @else if (!credentials().rows!.length) {
+            <p class="side-note">No credentials are stored for this provider.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table">
+                <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Last rotated</th><th>Expires</th></tr></thead>
+                <tbody>
+                  @for (c of credentials().rows; track c.id) {
+                    <tr>
+                      <td>{{ c.name }}</td>
+                      <td>{{ humanize(c.credentialType) }}</td>
+                      <td><app-fin-badge [label]="c.isActive ? 'Active' : 'Inactive'" [tone]="c.isActive ? 'good' : 'muted'" [raw]="true" /></td>
+                      <td>{{ when(c.lastRotatedAtUtc) }}</td>
+                      <td>{{ when(c.expiresAtUtc) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="side-note" style="margin-top: 10px">Secret values are encrypted in Payment and never shown here.</p>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Approval requests</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (a of approvals(); track a.id) {
+              <li>
+                <span><a [routerLink]="['/approvals', a.id]">{{ actionLabel(a.actionType) }}</a><br /><small>{{ a.reason }}</small></span>
+                <span><app-fin-badge [label]="approvalLabel(a)" [tone]="approvalTone(a)" [raw]="true" /><br /><small>{{ when(a.requestedAtUtc) }}</small></span>
+              </li>
+            } @empty { <li>No approval has been requested for this provider.</li> }
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="panel">
+        <div class="panel-head"><h3>Health (last 24h)</h3></div>
+        <div class="panel-body">
+          @if (health(); as h) {
+            <div class="kv"><span>Status</span><app-fin-badge [label]="h.status" [tone]="statusTone(h.status)" [raw]="true" /></div>
+            <div class="kv"><span>Success rate</span><strong>{{ percent(h.successRate) }}</strong></div>
+            <div class="kv"><span>Failure rate</span><strong>{{ percent(h.failureRate) }}</strong></div>
+            <div class="kv"><span>Timeout rate</span><strong>{{ percent(h.timeoutRate) }}</strong></div>
+            <div class="kv"><span>Response time</span><strong>{{ h.responseTimeMs !== null ? h.responseTimeMs + ' ms' : '—' }}</strong></div>
+            <div class="kv"><span>Last checked</span><strong>{{ when(h.lastCheckedAtUtc) }}</strong></div>
+          } @else {
+            <p class="side-note">No health data yet.</p>
+          }
+          <button class="btn btn-ghost btn-sm" type="button" style="margin-top: 10px" [disabled]="checking()" (click)="runHealthCheck()">
+            {{ checking() ? 'Checking…' : 'Run health check' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-body">
+          <h3>How changes work</h3>
+          <p class="side-note">Provider data belongs to the Payment module. This screen reads it and raises changes.</p>
+          <p class="side-note">Activating, deactivating or putting a provider in maintenance always needs approval.</p>
+          <p class="side-note">Configuration of an inactive provider is saved straight away. Configuration of any other provider needs two approvals, because it may be carrying live payments.</p>
+          <p class="side-note">Name, type, capabilities and sandbox/live environments cannot be changed here until Payment releases APIs for them.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Provider" owner="Payment" />
+} @else {
+  <div class="empty-state">
+    <h2>Provider not found</h2>
+    <p>{{ error() || 'Payment has no provider with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/providers">Back to providers</a></p>
+  </div>
+}
+
+@if (pendingAvailability(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body + ' A second person must approve before anything changes.'"
+                         confirmLabel="Submit for approval" [tone]="a.tone" [busy]="submitting()"
+                         (confirmed)="submitAvailability($event)" (cancelled)="pendingAvailability.set(null)" />
+}
+
+@if (editingConfig() && provider(); as p) {
+  <app-provider-config-dialog [provider]="p" [needsApproval]="needsApproval()" [busy]="submitting()"
+                              (confirmed)="submitConfig($event)" (cancelled)="editingConfig.set(false)" />
+}

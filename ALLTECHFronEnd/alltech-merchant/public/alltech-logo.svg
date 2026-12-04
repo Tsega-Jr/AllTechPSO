@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" width="220" height="72">
+  <!-- Left circuit/network icon -->
+  <g transform="translate(4, 8)">
+    <!-- Outer arc lines -->
+    <path d="M12 28 Q6 18 12 8" stroke="#009FB5" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M14 30 Q4 18 14 6" stroke="#009FB5" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <!-- Inner arc -->
+    <path d="M18 26 Q13 18 18 10" stroke="#009FB5" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Center dot cluster -->
+    <circle cx="22" cy="18" r="3.5" fill="#082054"/>
+    <circle cx="30" cy="12" r="2.5" fill="#082054"/>
+    <circle cx="30" cy="24" r="2.5" fill="#082054"/>
+    <circle cx="38" cy="8" r="2" fill="#009FB5"/>
+    <circle cx="38" cy="18" r="2" fill="#009FB5"/>
+    <circle cx="38" cy="28" r="2" fill="#009FB5"/>
+    <!-- Connecting lines -->
+    <line x1="25.5" y1="18" x2="27.5" y2="12" stroke="#082054" stroke-width="1.5"/>
+    <line x1="25.5" y1="18" x2="27.5" y2="24" stroke="#082054" stroke-width="1.5"/>
+    <line x1="32.5" y1="12" x2="36" y2="8" stroke="#009FB5" stroke-width="1.3"/>
+    <line x1="32.5" y1="12" x2="36" y2="18" stroke="#009FB5" stroke-width="1.3"/>
+    <line x1="32.5" y1="24" x2="36" y2="18" stroke="#009FB5" stroke-width="1.3"/>
+    <line x1="32.5" y1="24" x2="36" y2="28" stroke="#009FB5" stroke-width="1.3"/>
+  </g>
+  <!-- Brand name: Alltech -->
+  <text x="52" y="38" font-family="'Segoe UI', Arial, sans-serif" font-size="26" font-weight="700" fill="#082054" letter-spacing="-0.5">Alltech</text>
+  <!-- BUSINESS sub-label -->
+  <text x="54" y="56" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#009FB5" letter-spacing="3.5">BUSINESS</text>
+</svg>

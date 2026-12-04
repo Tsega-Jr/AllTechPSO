@@ -1,0 +1,364 @@
+<div class="page-head">
+  <div>
+    <div class="title-row">
+      <h1>Merchants</h1>
+      @if (totalCount() > 0) {
+        <span class="count-pill">{{ totalCount() }} total</span>
+      }
+    </div>
+    <p>Search, review KYC/KYB compliance, and manage merchant accounts.</p>
+  </div>
+</div>
+
+<div class="filter-card">
+  <div class="filter-card-body">
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search by name, trading name, TIN, phone…"
+        [value]="search()"
+        (input)="search.set(valueOf($event))"
+        (keyup.enter)="onSearch()"
+      />
+      @if (search()) {
+        <button type="button" class="search-clear-btn" (click)="clearSearch()" title="Clear search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      }
+    </div>
+
+    <div class="filter-selects">
+      <div class="filter-item">
+        <label for="status-select">Status</label>
+        <div class="custom-select-wrap">
+          <select id="status-select" [value]="statusFilter()" (change)="statusFilter.set(valueOf($event)); onSearch()">
+            <option value="">All Statuses</option>
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+          <svg class="select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="filter-item">
+        <label for="risk-select">Risk</label>
+        <div class="custom-select-wrap">
+          <select id="risk-select" [value]="riskFilter()" (change)="riskFilter.set(valueOf($event)); onSearch()">
+            <option value="">All Risk</option>
+            @for (r of riskTiers; track r) {
+              <option [value]="r">{{ r }}</option>
+            }
+          </select>
+          <svg class="select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="filter-item">
+        <label for="kyb-select">KYC / KYB</label>
+        <div class="custom-select-wrap">
+          <select id="kyb-select" [value]="kybFilter()" (change)="kybFilter.set(valueOf($event)); onSearch()">
+            <option value="">All KYC</option>
+            @for (k of kybStates; track k) {
+              <option [value]="k">{{ formatKyb(k) }}</option>
+            }
+          </select>
+          <svg class="select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn-search" type="button" (click)="onSearch()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <span>Search</span>
+      </button>
+
+      @if (search() || statusFilter() || riskFilter() || kybFilter()) {
+        <button class="btn-reset" type="button" (click)="onReset()" title="Reset all filters">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (fromSeed()) {
+  <p class="alert">Showing seed data — Merchant API is unavailable.</p>
+}
+
+@if (error() && !merchants()) {
+  <div class="empty-state">
+    <div class="empty-mark">M</div>
+    <h2>Could not load merchants</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <div class="table-card">
+    @if (loading()) {
+      <div class="realtime-progress-bar"></div>
+    }
+
+    <div class="table-toolbar">
+      <div class="show-entries">
+        <span>Show</span>
+        <select
+          [value]="pageSize()"
+          (change)="onPageSizeChange(valueOf($event))"
+          aria-label="Rows per page">
+          @for (opt of pageSizeOptions; track opt) {
+            <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
+        <span>entries</span>
+      </div>
+
+      @if (loading()) {
+        <div class="realtime-badge">
+          <span class="pulse-dot"></span> Updating…
+        </div>
+      }
+    </div>
+
+    <table class="modern-table">
+      <thead>
+        <tr>
+          <th>Merchant</th>
+          <th>TIN</th>
+          <th>Status</th>
+          <th>KYC</th>
+          <th>Created</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of merchants()?.items ?? []; track m.id) {
+          <tr class="table-row">
+            <td>
+              <div class="merchant-cell">
+                <div class="merchant-avatar">{{ initial(m) }}</div>
+                <div class="merchant-info">
+                  <div class="merchant-name">{{ displayName(m) }}</div>
+                  <div class="merchant-sub">{{ m.tradingName ?? m.name }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="tin-cell">{{ m.tin ?? '—' }}</span>
+            </td>
+            <td>
+              <span class="status-badge" [attr.data-status]="m.status">
+                <span class="status-dot"></span>
+                <span>{{ m.status }}</span>
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [attr.data-status]="m.kybState">
+                <span class="status-dot"></span>
+                <span>{{ formatKyb(m.kybState) }}</span>
+              </span>
+            </td>
+            <td>
+              <span class="date-cell">{{ fmtDate(m.createdAtUtc) }}</span>
+            </td>
+            <td class="text-right">
+              <button
+                class="action-eye-btn"
+                type="button"
+                title="View merchant details"
+                (click)="openDetail(m)"
+                aria-label="View details"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              @if (canApprove && hasOnboardingDecision(m.status)) {
+                <button class="icon-btn" type="button" title="Open decision actions" aria-label="Open decision actions" (click)="openActions(m.id)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1d9b6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">
+              <div class="empty-row">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <span>No merchants match the current filters.</span>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (totalCount() > 0) {
+      <div class="table-footer">
+        <span class="range-label">
+          Showing <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> of <strong>{{ totalCount() }}</strong> {{ totalCount() === 1 ? 'merchant' : 'merchants' }}
+        </span>
+
+        <nav class="pagination" aria-label="Merchants pagination">
+          <button
+            class="page-btn nav-btn"
+            type="button"
+            [disabled]="page() === 1"
+            (click)="prevPage()"
+            aria-label="Previous page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+
+          @for (p of pageNumbers(); track $index) {
+            @if (p === '…') {
+              <span class="page-ellipsis">…</span>
+            } @else {
+              <button
+                class="page-btn"
+                type="button"
+                [class.active]="p === page()"
+                (click)="goToPage(p)"
+                [attr.aria-current]="p === page() ? 'page' : null"
+                [attr.aria-label]="'Page ' + p">
+                {{ p }}
+              </button>
+            }
+          }
+
+          <button
+            class="page-btn nav-btn"
+            type="button"
+            [disabled]="page() === totalPages()"
+            (click)="nextPage()"
+            aria-label="Next page">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </nav>
+      </div>
+    }
+  </div>
+}
+
+@if (drawerOpen()) {
+  <div class="scrim" (click)="closeDetail()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Merchant details">
+    @if (selectedMerchant(); as m) {
+      <div class="drawer-head">
+        <div class="drawer-head-merchant">
+          <div class="drawer-avatar">{{ initial(m) }}</div>
+          <div>
+            <h3>{{ displayName(m) }}</h3>
+            @if (m.tradingName && m.tradingName !== m.name) {
+              <p class="drawer-sub">{{ m.tradingName }}</p>
+            }
+          </div>
+        </div>
+        <button class="icon-btn close-drawer-btn" type="button" title="Close" (click)="closeDetail()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-badges-row">
+        <span class="status-badge" [attr.data-status]="m.status">
+          <span class="status-dot"></span>
+          <span>Status: {{ m.status }}</span>
+        </span>
+        <span class="status-badge" [attr.data-status]="m.kybState">
+          <span class="status-dot"></span>
+          <span>KYC: {{ formatKyb(m.kybState) }}</span>
+        </span>
+      </div>
+
+      <div class="drawer-section">
+        <h4>Business Information</h4>
+        <dl class="facts-grid">
+          <div>
+            <dt>Legal Name</dt>
+            <dd>{{ m.legalName || m.name }}</dd>
+          </div>
+          <div>
+            <dt>Trading Name</dt>
+            <dd>{{ m.tradingName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>TIN Number</dt>
+            <dd><span class="tin-cell">{{ m.tin || '—' }}</span></dd>
+          </div>
+          <div>
+            <dt>Registration No.</dt>
+            <dd class="mono-text">{{ m.registrationNumber || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Sector</dt>
+            <dd>{{ m.businessSector || 'General Merchant' }}</dd>
+          </div>
+          <div>
+            <dt>Entity Type</dt>
+            <dd>{{ m.legalEntityType || 'PrivateLimitedCompany' }}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd class="text-truncate">{{ m.supportEmail || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd class="mono-text">{{ m.supportPhone || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Registered Date</dt>
+            <dd>{{ fmtDate(m.createdAtUtc) }}</dd>
+          </div>
+          <div>
+            <dt>Last Updated</dt>
+            <dd>{{ fmtDate(m.updatedAtUtc) }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      @if (canApprove && hasOnboardingDecision(m.status)) {
+        <div class="drawer-section quick-decisions">
+          <h4>Compliance Action</h4>
+          <div class="decision-buttons">
+            <button class="btn btn-sm btn-approve" type="button" (click)="openActions(m.id)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Review Application</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="drawer-foot">
+        <button class="btn-full-details" type="button" (click)="goToFullDetail(m.id)">
+          <span>Open Full Merchant Details</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+    }
+  </aside>
+}

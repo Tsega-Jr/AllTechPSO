@@ -1,0 +1,90 @@
+@if (account(); as a) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span><a routerLink="/ledger">Ledger</a><span class="sep">/</span><span>Account</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>{{ a.name }}</h1>
+      <p>{{ humanize(a.type) }} · {{ owner(a.merchantId) }} · {{ a.currency }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/ledger">Ledger</a>
+      @if (canAdjust()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="adjustSide.set('debit')">Request debit adjustment</button>
+        <button class="btn btn-primary btn-sm" type="button" (click)="adjustSide.set('credit')">Request credit adjustment</button>
+      }
+    </div>
+  </div>
+
+  <div class="fact-grid">
+    <div class="fact"><span>Account</span><button class="copy-btn" type="button" (click)="copy(a.id)">{{ a.id }}</button></div>
+    <div class="fact"><span>Debits</span><strong>{{ money(a.debitTotal, a.currency) }}</strong></div>
+    <div class="fact"><span>Credits</span><strong>{{ money(a.creditTotal, a.currency) }}</strong></div>
+    <div class="fact"><span>Balance</span><strong [class.num-neg]="a.balance < 0">{{ money(a.balance, a.currency) }}</strong></div>
+  </div>
+
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-head"><h3>Entries</h3><span class="panel-note">{{ entries.totalCount() }} posted</span></div>
+      <div class="panel-body">
+        @if (entries.unavailable()) {
+          <app-owner-unavailable feature="Ledger entries" owner="Payment" />
+        } @else if (entries.error(); as e) {
+          <p class="side-note">{{ e }}</p>
+        } @else if (!entries.loaded()) {
+          <div class="skel-row"></div><div class="skel-row"></div>
+        } @else if (!entries.rows().length) {
+          <p class="side-note">Nothing has been posted to this account yet.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="proto-table">
+              <thead><tr><th>Entry</th><th>Transaction</th><th>Type</th><th class="num">Amount</th><th>Description</th><th>Posted</th></tr></thead>
+              <tbody>
+                @for (e of entries.rows(); track e.id) {
+                  <tr style="cursor: default">
+                    <td class="mono">{{ shortId(e.id) }}@if (e.reversalOfEntryId) {<br /><small>reverses {{ shortId(e.reversalOfEntryId) }}</small>}</td>
+                    <td class="mono">{{ shortId(e.transactionId) }}</td>
+                    <td><app-fin-badge [label]="e.entryType" [tone]="e.entryType === 'credit' ? 'good' : 'info'" /></td>
+                    <td class="num">{{ money(e.amount, e.currency) }}</td>
+                    <td>{{ e.description || '—' }}</td>
+                    <td>{{ when(e.postingDateUtc) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-fin-pager [query]="entries" />
+        }
+      </div>
+    </section>
+
+    <aside class="panel"><div class="panel-body">
+      @if (a.merchantId) {
+        <h3>Merchant balance</h3>
+        @if (balance(); as b) {
+          <div class="kv"><span>Available</span><strong>{{ money(b.availableBalance, b.currency) }}</strong></div>
+          <div class="kv"><span>Total credits</span><strong>{{ money(b.totalCredits, b.currency) }}</strong></div>
+          <div class="kv"><span>Total debits</span><strong>{{ money(b.totalDebits, b.currency) }}</strong></div>
+          <div class="kv"><span>Settled transactions</span><strong>{{ b.totalSettledTransactions }}</strong></div>
+        } @else {
+          <p class="side-note">Balance not available.</p>
+        }
+        <p style="margin: 12px 0"><a class="btn btn-ghost btn-xs" [routerLink]="['/ledger']" [queryParams]="{ merchantId: a.merchantId }">All accounts for this merchant</a></p>
+      }
+      <h3>How to read this</h3>
+      <p class="side-note">Every movement posts a debit on one account and a credit on another for the same amount, so the ledger always balances.</p>
+      <p class="side-note">Entries are never edited. A correction is a new adjustment, which needs a second person's approval before Payment posts it.</p>
+    </div></aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Ledger" owner="Payment" />
+} @else {
+  <div class="empty-state"><h2>Account not found</h2><p>{{ error() || 'Payment has no ledger account with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/ledger">Back to ledger</a></p></div>
+}
+
+@if (adjustSide(); as side) {
+  <app-ledger-adjustment-dialog [account]="account()" [side]="side" (submitted)="adjusted($event)" (cancelled)="adjustSide.set(null)" />
+}

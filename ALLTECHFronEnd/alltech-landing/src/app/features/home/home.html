@@ -1,0 +1,397 @@
+﻿<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <p class="hero-eyebrow">Welcome to ALL-Tech Payment</p>
+      <h1 class="hero-title">The Leading Ethiopian <span class="accent">Payment Gateway</span></h1>
+      <p class="hero-sub">
+        Modern payments built for Ethiopia's digital economy. Accept Telebirr, M-PESA, CBE Birr, banks
+        and cards through a single API — one integration, one dashboard, one settlement report in ETB.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-gold" href="{{ signupUrl }}">Get started free</a>
+        <a class="btn btn-ghost" href="#contact">Talk to sales</a>
+      </div>
+      <ul class="hero-points">
+        <li>One API, one dashboard, one settlement report</li>
+        <li>Hosted checkout &amp; payment links in minutes</li>
+        <li>Signed webhooks and exact-once charging</li>
+      </ul>
+    </div>
+    <div class="hero-visual">
+      <div class="payment-mock">
+        <div class="mock-top">
+          <span class="mock-brand"><span class="brand-mark sm">X</span> ALL-Tech Payment Checkout</span>
+          <span class="mock-secure">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Secured
+          </span>
+        </div>
+        <p class="mock-merchant">Jasmina Coffee Traders &middot; Order #10001</p>
+        <p class="mock-amount">ETB <strong>1,250.00</strong></p>
+        <div class="mock-methods">
+          <button class="mock-method active" type="button">Telebirr</button>
+          <button class="mock-method" type="button">M-PESA</button>
+          <button class="mock-method" type="button">CBE Birr</button>
+        </div>
+        <button class="mock-pay" type="button">Pay with Telebirr</button>
+        <div class="mock-success">
+          <span class="mock-check">&#10003;</span>
+          Payment captured &middot; webhook delivered &middot; order marked paid
+        </div>
+      </div>
+      <pre class="hero-code"><span class="k">POST</span> /api/v1/payments
+{{ requestBody }}</pre>
+    </div>
+  </div>
+</section>
+
+<section id="providers" class="marquee" aria-label="Supported payment providers">
+  <div class="marquee-track">
+    <div class="marquee-group">
+      <span class="marquee-chip"><span class="chip-dot"></span>Telebirr</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>M-PESA</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>CBE Birr</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Commercial Banks</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Visa</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Mastercard</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Mobile Wallets</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Bank Transfer</span>
+    </div>
+    <div class="marquee-group">
+      <span class="marquee-chip"><span class="chip-dot"></span>Telebirr</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>M-PESA</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>CBE Birr</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Commercial Banks</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Visa</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Mastercard</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Mobile Wallets</span>
+      <span class="marquee-chip"><span class="chip-dot"></span>Bank Transfer</span>
+    </div>
+  </div>
+</section>
+
+<section id="products" class="products section">
+  <div class="container">
+    <p class="eyebrow">Products</p>
+    <h2>Everything you need to get paid.</h2>
+    <p class="section-intro">
+      From a hosted checkout to full API control — pick a product, integrate once, and go live in days.
+    </p>
+    <div class="product-grid">
+      <article id="product-gateway" class="product-card">
+        <div class="prod-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        </div>
+        <h3>Online Payments</h3>
+        <p>Accept payments through one API with automatic routing to Telebirr, M-PESA, CBE Birr, banks and cards.</p>
+        <a class="prod-link" href="#">Learn more &rarr;</a>
+      </article>
+      <article id="product-checkout" class="product-card">
+        <div class="prod-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.5 13h13L23 6H6"/></svg>
+        </div>
+        <h3>Checkout</h3>
+        <p>A hosted, ETB-first payment page you can point customers to in minutes — no iframe, no PCI burden.</p>
+        <a class="prod-link" href="#">Learn more &rarr;</a>
+      </article>
+      <article id="product-links" class="product-card">
+        <div class="prod-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        </div>
+        <h3>Payment Links</h3>
+        <p>Sell on Instagram, Facebook or Telegram — generate a secure link and get paid. No website needed.</p>
+        <a class="prod-link" href="#">Learn more &rarr;</a>
+      </article>
+      <article id="product-dashboard" class="product-card">
+        <div class="prod-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        </div>
+        <h3>Merchant Dashboard</h3>
+        <p>Transactions, reconciliation, reports, disputes and team roles — every birr in one place.</p>
+        <a class="prod-link" href="#">Learn more &rarr;</a>
+      </article>
+      <article id="product-settlement" class="product-card">
+        <div class="prod-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7"/><path d="M9 21V3"/><path d="M13 21v-9"/><path d="M17 21v-5"/></svg>
+        </div>
+        <h3>Settlement &amp; Payouts</h3>
+        <p>Scheduled settlements put your money into your bank account in ETB — with clear deduction reports.</p>
+        <a class="prod-link" href="#">Learn more &rarr;</a>
+      </article>
+      <article id="product-webhooks" class="product-card">
+        <div class="prod-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12Z"/><path d="M12 8v4l2.5 2.5"/></svg>
+        </div>
+        <h3>Webhooks &amp; Events</h3>
+        <p>Signed server-to-server events with automatic retries and a delivery log you can inspect.</p>
+        <a class="prod-link" href="#">Learn more &rarr;</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="merchants" class="split section">
+  <div class="container split-grid">
+    <div class="split-copy">
+      <p class="eyebrow">For merchants</p>
+      <h2>Become a ALL-Tech Payment Merchant</h2>
+      <p class="split-text">
+        Sell online, in-store or on social media — and accept every popular Ethiopian payment method
+        from a single dashboard.
+      </p>
+      <ul class="split-points">
+        <li>Go live in days — no website or app required</li>
+        <li>One integration covers wallet, mobile money and bank channels</li>
+        <li>Get paid straight to your bank account with scheduled settlements</li>
+      </ul>
+      <div class="split-actions">
+        <a class="btn btn-gold" href="{{ signupUrl }}">Become a merchant</a>
+      </div>
+    </div>
+    <div class="split-visual">
+      <div class="mini-dash">
+        <div class="mini-stat">
+          <span class="mini-stat-value">ETB 84,500</span>
+          <span class="mini-stat-label">Today's sales</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-value">99.2%</span>
+          <span class="mini-stat-label">Success rate</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-value">Mon</span>
+          <span class="mini-stat-label">Next payout</span>
+        </div>
+        <div class="mini-rows">
+          <div class="mini-row"><span class="row-dot ok"></span>Telebirr &middot; ETB 1,250 &middot; paid</div>
+          <div class="mini-row"><span class="row-dot ok"></span>M-PESA &middot; ETB 980 &middot; paid</div>
+          <div class="mini-row"><span class="row-dot ok"></span>CBE Birr &middot; ETB 3,400 &middot; paid</div>
+          <div class="mini-row"><span class="row-dot warn"></span>Card &middot; ETB 250 &middot; pending</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="partners" class="split split-alt section">
+  <div class="container split-grid">
+    <div class="split-visual">
+      <div class="network-card">
+        <span class="net-node main">You</span>
+        <span class="net-arrow">&rarr;</span>
+        <span class="net-node">Your merchants</span>
+        <span class="net-arrow">&rarr;</span>
+        <span class="net-node">ALL-Tech Payment rails</span>
+        <span class="net-arrow">&rarr;</span>
+        <span class="net-node">Telebirr &middot; M-PESA &middot; CBE</span>
+        <span class="net-arrow">&rarr;</span>
+        <span class="net-node">Revenue share</span>
+      </div>
+    </div>
+    <div class="split-copy">
+      <p class="eyebrow">For partners</p>
+      <h2>Become a ALL-Tech Payment Partner</h2>
+      <p class="split-text">
+        Grow your own network of merchants — we handle the payments stack, onboarding and support,
+        while you earn a recurring share of every transaction your merchants process.
+      </p>
+      <ul class="split-points">
+        <li>Recurring revenue on every processed transaction</li>
+        <li>White-label sign-up links and partner dashboard</li>
+        <li>We run compliance, KYC and provider integrations</li>
+      </ul>
+      <div class="split-actions">
+        <a class="btn btn-gold" href="#">Become a partner</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="developers" class="split split-dev section">
+  <div class="container split-grid">
+    <div class="split-copy">
+      <p class="eyebrow">For developers</p>
+      <h2>Build with free APIs &amp; SDKs</h2>
+      <p class="split-text">
+        Online, mobile and in-store payments through clean REST APIs, sandbox keys and webhooks.
+        You only pay transaction fees when you go live.
+      </p>
+      <ul class="split-points">
+        <li>Sandbox with test keys for every provider</li>
+        <li>Idempotent API and signed, retried webhooks</li>
+        <li>Language SDKs for web, mobile and server</li>
+      </ul>
+      <div class="split-actions">
+        <a class="btn btn-gold" href="{{ signupUrl }}">Sign up — get free API keys</a>
+        <a class="btn btn-ghost" href="{{ loginUrl }}">Log in</a>
+      </div>
+      <p class="split-more"><a class="hub-link" href="{{ portalUrl }}">Open the Developer tools in the Merchant Portal &rarr;</a></p>
+    </div>
+    <div class="split-visual">
+      <div class="dev-dash">
+        <div class="dev-dash-head">
+          <span class="dev-dash-title">Developer dashboard</span>
+          <span class="dev-dash-badge">Sample</span>
+        </div>
+        <div class="dev-dash-env">
+          <span class="env-chip active">Sandbox</span>
+          <span class="env-chip">Live</span>
+        </div>
+        <div class="dev-dash-keys">
+          <div class="key-block">
+            <span class="key-label">Publishable key</span>
+            <span class="key-value mono">pk_test_7e2d9f3a&#8230;</span>
+            <span class="key-status ok">test</span>
+          </div>
+          <div class="key-block">
+            <span class="key-label">Secret key</span>
+            <span class="key-value mono">sk_test_&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;</span>
+            <span class="key-status">hidden</span>
+          </div>
+        </div>
+        <div class="dev-dash-usage">
+          <div class="usage-bar"><span class="usage-fill" style="width: 82%"></span></div>
+          <p class="usage-caption">41,200 API requests this month &middot; sandbox</p>
+        </div>
+        <div class="dev-dash-feed">
+          <div class="feed-row"><span class="feed-dot ok"></span>webhook payment.created &rarr; 200</div>
+          <div class="feed-row"><span class="feed-dot ok"></span>webhook payment.succeeded &rarr; 200</div>
+          <div class="feed-row"><span class="feed-dot err"></span>webhook payout.completed &rarr; retry #2</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="testimonials" class="testimonials section">
+  <div class="container">
+    <p class="eyebrow">Trusted by builders</p>
+    <h2>Merchants &amp; developers who integrate once.</h2>
+    <div class="testimonial-grid">
+      <figure class="testimonial-card">
+        <blockquote>
+          "Idempotency saved us. A retried checkout could never double-charge a customer, and that mattered more than anything in launch week."
+        </blockquote>
+        <figcaption>
+          <span class="avatar">ST</span>
+          <span class="person">
+            <strong class="person-name">Selam T.</strong>
+            <span class="person-role">Head of Engineering, e-commerce platform</span>
+          </span>
+        </figcaption>
+      </figure>
+      <figure class="testimonial-card">
+        <blockquote>
+          "Reconciliation used to take my team two days a month. Now the settlement report matches the ledger line by line."
+        </blockquote>
+        <figcaption>
+          <span class="avatar">MD</span>
+          <span class="person">
+            <strong class="person-name">Merid D.</strong>
+            <span class="person-role">Finance Lead, retail chain</span>
+          </span>
+        </figcaption>
+      </figure>
+      <figure class="testimonial-card">
+        <blockquote>
+          "From sign-up to first live Telebirr payment in four days. No other provider we tried came close."
+        </blockquote>
+        <figcaption>
+          <span class="avatar">HB</span>
+          <span class="person">
+            <strong class="person-name">Hanna B.</strong>
+            <span class="person-role">Founder, travel booking platform</span>
+          </span>
+        </figcaption>
+      </figure>
+      <figure class="testimonial-card">
+        <blockquote>
+          "Webhooks with signatures and retries meant our order system stayed in sync with zero manual fixes."
+        </blockquote>
+        <figcaption>
+          <span class="avatar">AK</span>
+          <span class="person">
+            <strong class="person-name">Abdi K.</strong>
+            <span class="person-role">CTO, SaaS company</span>
+          </span>
+        </figcaption>
+      </figure>
+      <figure class="testimonial-card">
+        <blockquote>
+          "Scheduled payouts in ETB removed our currency headaches. Settlement lands in our bank account like clockwork."
+        </blockquote>
+        <figcaption>
+          <span class="avatar">WL</span>
+          <span class="person">
+            <strong class="person-name">Worku L.</strong>
+            <span class="person-role">Operations Manager, exporter</span>
+          </span>
+        </figcaption>
+      </figure>
+      <figure class="testimonial-card">
+        <blockquote>
+          "One SDK covers Telebirr, M-PESA and CBE Birr for our mobile app. We added three providers without a single new dependency."
+        </blockquote>
+        <figcaption>
+          <span class="avatar">NM</span>
+          <span class="person">
+            <strong class="person-name">Nahom M.</strong>
+            <span class="person-role">Product Manager, logistics app</span>
+          </span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="faq section">
+  <div class="container faq-wrap">
+    <p class="eyebrow">FAQ</p>
+    <h2>Frequently asked questions</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary class="faq-q">What is ALL-Tech Payment?</summary>
+        <p class="faq-a">ALL-Tech Payment is an Ethiopian multi-provider payment gateway. We connect your business to Telebirr, M-PESA, CBE Birr, banks and cards through one API and one dashboard, with settlement in ETB.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">How fast can I start integrating?</summary>
+        <p class="faq-a">Create an account, grab your sandbox keys and be calling the payments API the same day. Most merchants go live within a week, and hosted checkout can be ready in minutes.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">Which payment methods are supported?</summary>
+        <p class="faq-a">Telebirr, M-PESA, CBE Birr, commercial bank transfers and major debit and credit cards. New providers are added over time without any change to your integration.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">How does settlement work?</summary>
+        <p class="faq-a">Payments settle on a schedule you choose and payout to your registered bank account in ETB. Every settlement comes with a report that reconciles against your transactions in the ledger.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">What are the fees?</summary>
+        <p class="faq-a">ALL-Tech Payment charges a transparent per-transaction processing fee. There are no setup fees, monthly minimums or integration charges. Fees vary by payment method; see pricing for details.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">How is my money and data protected?</summary>
+        <p class="faq-a">We use a double-entry ledger, encrypted secrets, maker-checker controls and signed webhooks. Architecture is built toward NBE licensing, KYC/AML and PCI-DSS requirements as we scale.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">How do I become a merchant or partner?</summary>
+        <p class="faq-a">Submit your business details through the dashboard and complete KYC onboarding. Partners can additionally run their own merchant network under a recurring revenue-share model.</p>
+      </details>
+      <details class="faq-item">
+        <summary class="faq-q">Where can I find developer documentation?</summary>
+        <p class="faq-a">Interactive API reference, quickstarts, SDKs and sandbox guides are available in the Developer section of the merchant portal, along with webhook event reference and status monitoring.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="cta" class="cta-band">
+  <div class="container">
+    <h2>Ready to accept payments across Ethiopia?</h2>
+    <p>Join merchants who integrate once and get paid everywhere.</p>
+    <div class="cta-actions">
+      <a class="btn btn-gold" href="{{ signupUrl }}">Get started free</a>
+      <a class="btn btn-ghost" href="#contact">Talk to sales</a>
+    </div>
+  </div>
+</section>

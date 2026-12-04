@@ -1,0 +1,410 @@
+<div class="sandbox-container">
+
+  <!-- Header Bar -->
+  <header class="sandbox-header-bar">
+    <div class="sandbox-title-wrap">
+      <h1>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        API Sandbox Simulator & Console
+      </h1>
+      <p class="sandbox-subtitle">
+        Safely test payment endpoints, payload validation, and responses without touching live money balances.
+      </p>
+    </div>
+
+    <div class="sandbox-actions-group">
+      <span class="env-badge" [class.sandbox]="isTestMode()" [class.live]="!isTestMode()">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+        {{ isTestMode() ? 'Sandbox Environment' : 'Live Environment' }}
+      </span>
+
+      <!-- Reset Sandbox Data Button (Tk6-7) -->
+      @if (canResetSandbox()) {
+      <button
+        class="btn-reset-sandbox"
+        type="button"
+        (click)="openResetConfirm()"
+        [disabled]="isResetting()"
+        title="Clear test transactions, restore virtual balance, and clean API logs">
+        @if (isResetting()) {
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <span>Resetting Sandbox…</span>
+        } @else {
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          <span>Reset Sandbox Data</span>
+        }
+      </button>
+      }
+    </div>
+  </header>
+
+  <!-- Live Mode Notice -->
+  @if (!isTestMode()) {
+    <div class="sandbox-notice">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span><strong>You are currently browsing in Live mode.</strong> Requests sent here will use sandbox simulation keys and will not charge customer accounts.</span>
+      </div>
+      <button type="button" class="sandbox-btn-toggle" (click)="switchToTest()">Switch Portal to Sandbox Mode</button>
+    </div>
+  }
+
+  <!-- Interactive Toast Notification -->
+  @if (toastMessage()) {
+    <div style="position:fixed;bottom:24px;right:24px;z-index:1500;background:#0b2239;color:#ffffff;padding:12px 20px;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,0.25);font-size:0.86rem;font-weight:600;display:flex;align-items:center;gap:10px;border:1px solid #1e3a5f;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <!-- 2-Column Console Layout (Tk8-9) -->
+  <div class="console-grid">
+
+    <!-- Left Column: Request Builder -->
+    <article class="console-card">
+      <header class="console-card-header">
+        <span class="console-card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          HTTP Request Builder
+        </span>
+        <span style="font-size:0.75rem;font-weight:700;color:#059669;background:#ecfdf5;border:1px solid #a7f3d0;padding:2px 8px;border-radius:6px;">
+          Signed via sk_test_••••
+        </span>
+      </header>
+
+      <div class="console-card-body">
+        <!-- Quick Preset Chips -->
+        <div class="presets-wrap">
+          <span class="presets-label">Quick Endpoint Presets:</span>
+          <div class="presets-chips">
+            <button type="button" class="preset-chip" (click)="loadPreset('telebirr')">📱 Telebirr Checkout</button>
+            <button type="button" class="preset-chip" (click)="loadPreset('cbe')">🏦 CBE Birr Payment</button>
+            <button type="button" class="preset-chip" (click)="loadPreset('mpesa')">⚡ M-PESA STK Push</button>
+            <button type="button" class="preset-chip" (click)="loadPreset('refund')">↩️ Request Refund</button>
+            <button type="button" class="preset-chip" (click)="loadPreset('settlement')">📊 Get Settlement</button>
+            <button type="button" class="preset-chip" (click)="loadPreset('webhook')">🔔 Test Webhook</button>
+          </div>
+        </div>
+
+        <!-- Method & Path Input -->
+        <div class="endpoint-input-row">
+          <select
+            name="method"
+            [(ngModel)]="method"
+            class="method-select"
+            [ngClass]="method.toLowerCase()">
+            <option value="POST">POST</option>
+            <option value="GET">GET</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <input
+            type="text"
+            name="path"
+            [(ngModel)]="path"
+            placeholder="/v1/payments"
+            class="endpoint-input"
+          />
+        </div>
+
+        <!-- JSON Body Editor -->
+        <div class="json-editor-wrap">
+          <div class="editor-tools-bar">
+            <span>Request Body (JSON)</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="editor-tool-btn" (click)="formatJson()" title="Auto-format and indent JSON">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" x2="3" y1="6" y2="6"/><line x1="15" x2="3" y1="12" y2="12"/><line x1="17" x2="3" y1="18" y2="18"/></svg>
+                Format
+              </button>
+              <button type="button" class="editor-tool-btn" (click)="copy(body)" title="Copy payload">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copy
+              </button>
+            </div>
+          </div>
+          <textarea
+            name="body"
+            [(ngModel)]="body"
+            rows="10"
+            class="json-textarea"
+            spellcheck="false"
+            placeholder="{ ... }">
+          </textarea>
+        </div>
+
+        <!-- Actions Row: Execute & Save Request -->
+        <div class="console-action-row">
+          <button
+            class="btn-execute-req"
+            type="button"
+            (click)="send()"
+            [disabled]="isExecuting()">
+            @if (isExecuting()) {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              <span>Executing Sandbox Request…</span>
+            } @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Send Request</span>
+            }
+          </button>
+
+          <!-- Save Request Button (Tk8-9) -->
+          <button
+            class="btn-save-req"
+            type="button"
+            (click)="openSaveModal()"
+            title="Save this configured request for quick 1-click re-testing">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Save Request</span>
+          </button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Right Column: Response Inspector (Tk8-9) -->
+    <article class="console-card">
+      <header class="console-card-header">
+        <span class="console-card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--xpay-dark-blue)"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          Response Inspector
+        </span>
+
+        <div class="response-meta-tags">
+          @if (responsePayload(); as resp) {
+            <!-- Status Code -->
+            <span
+              class="status-pill"
+              [attr.data-status]="resp.statusCode.startsWith('2') ? 'SUCCEEDED' : 'FAILED'">
+              {{ resp.statusCode }}
+            </span>
+
+            <!-- Latency / Time (Tk8-9) -->
+            @if (resp.elapsedMilliseconds) {
+              <span class="latency-tag" title="Execution roundtrip time">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                {{ resp.elapsedMilliseconds }} ms
+              </span>
+            }
+          } @else {
+            <span style="font-size:0.75rem;font-weight:700;color:#64748b;">Idle</span>
+          }
+        </div>
+      </header>
+
+      <div class="console-card-body">
+        @if (responsePayload(); as resp) {
+          <!-- Response Tabs: Body vs Headers -->
+          <div class="response-tabs-bar">
+            <button
+              type="button"
+              class="response-tab-btn"
+              [class.active]="activeResponseTab() === 'body'"
+              (click)="activeResponseTab.set('body')">
+              Response Body
+            </button>
+            <button
+              type="button"
+              class="response-tab-btn"
+              [class.active]="activeResponseTab() === 'headers'"
+              (click)="activeResponseTab.set('headers')">
+              Headers ({{ resp.headers ? (resp.headers | keyvalue).length : 0 }})
+            </button>
+
+            @if (activeResponseTab() === 'body') {
+              <button
+                type="button"
+                class="editor-tool-btn"
+                style="margin-left:auto;"
+                (click)="copy(resp.body)"
+                title="Copy response body">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copy Response
+              </button>
+            }
+          </div>
+
+          <!-- Body Tab Content -->
+          @if (activeResponseTab() === 'body') {
+            <pre class="response-viewer">{{ resp.body }}</pre>
+          }
+
+          <!-- Headers Tab Content -->
+          @if (activeResponseTab() === 'headers') {
+            <div style="overflow-x:auto;">
+              <table class="headers-table">
+                <thead>
+                  <tr>
+                    <th>Header Key</th>
+                    <th>Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (header of resp.headers | keyvalue; track header.key) {
+                    <tr>
+                      <td>{{ header.key }}</td>
+                      <td>{{ header.value }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else {
+          <!-- Empty State -->
+          <div style="text-align:center;padding:56px 20px;color:var(--xpay-text-soft);">
+            <div style="width:52px;height:52px;border-radius:14px;background:#f1f6fa;color:var(--xpay-gray-blue);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="20" x2="20" y2="19"/></svg>
+            </div>
+            <div style="font-weight:700;color:var(--xpay-navy);font-size:0.96rem;margin-bottom:6px;">Ready to Test</div>
+            <p style="font-size:0.84rem;max-width:320px;margin:0 auto;line-height:1.45;">
+              Choose a preset or write your own JSON payload, then click <strong>"Send Request"</strong> to inspect real-time response schema, response headers, and elapsed execution time.
+            </p>
+          </div>
+        }
+      </div>
+    </article>
+  </div>
+
+  <!-- Bottom Deck: Saved Requests Library (Tk8-9) -->
+  <article class="bottom-tools-panel">
+    <div class="bottom-tabs-header">
+      <div class="bottom-tab-item active">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>Saved Requests Library</span>
+        <span class="tab-badge">{{ savedRequests().length }}</span>
+      </div>
+    </div>
+
+    <div class="bottom-tab-content">
+      @if (savedRequests().length > 0) {
+        <table class="saved-requests-table">
+          <thead>
+            <tr>
+              <th style="width:90px;">Method</th>
+              <th>Request Name & Path</th>
+              <th style="width:160px;">Saved On</th>
+              <th style="width:180px;text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (req of savedRequests(); track req.id) {
+              <tr>
+                <td>
+                  <span class="method-pill" [ngClass]="req.method.toLowerCase()">{{ req.method }}</span>
+                </td>
+                <td>
+                  <div style="font-weight:700;color:var(--xpay-navy);">{{ req.name }}</div>
+                  <div class="mono" style="font-size:0.76rem;color:var(--xpay-gray-blue);">{{ req.path }}</div>
+                </td>
+                <td style="font-size:0.8rem;color:var(--xpay-text-soft);">
+                  {{ req.createdAt }}
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:inline-flex;gap:6px;align-items:center;">
+                    <button
+                      type="button"
+                      class="btn-load-req"
+                      (click)="loadSavedRequest(req)"
+                      title="Load this request into the editor">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                      Load
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-delete-saved"
+                      (click)="deleteSavedRequest(req.id, $event)"
+                      title="Delete saved request">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div style="text-align:center;padding:32px 16px;color:var(--xpay-text-soft);">
+          No saved requests yet. Click <strong>"Save Request"</strong> above to store custom test scenarios for 1-click execution.
+        </div>
+      }
+    </div>
+  </article>
+
+</div>
+
+<!-- Reset Sandbox Confirmation Modal (Tk6-7) -->
+@if (showResetConfirmModal()) {
+  <div class="modal-backdrop" (click)="closeResetConfirm()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div style="width:38px;height:38px;border-radius:10px;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+        </div>
+        <div>
+          <h3>Reset Sandbox Test Data?</h3>
+          <span style="font-size:0.78rem;color:#64748b;">This action affects only the Sandbox environment</span>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <p>This will permanently clear all generated test transactions, wipe simulated customer checkout attempts, clean developer API request logs, and reset your sandbox account virtual balance to <strong>500,000.00 ETB</strong>.</p>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:0.82rem;color:#92400e;display:flex;align-items:center;gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Production and Live merchant balance will <strong>never</strong> be touched.</span>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" (click)="closeResetConfirm()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="isResetting()"
+          (click)="confirmResetSandbox()">
+          @if (isResetting()) {
+            <span>Resetting…</span>
+          } @else {
+            <span>Yes, Reset Sandbox Data</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Save Request Modal (Tk8-9) -->
+@if (showSaveModal()) {
+  <div class="modal-backdrop" (click)="closeSaveModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div style="width:38px;height:38px;border-radius:10px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </div>
+        <div>
+          <h3>Save Request Scenario</h3>
+          <span style="font-size:0.78rem;color:#64748b;">Save for 1-click recall in your console library</span>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <label class="field">
+          <span>Request Name / Label</span>
+          <input
+            type="text"
+            [(ngModel)]="newRequestName"
+            placeholder="e.g. Telebirr Express Checkout (1000 ETB)"
+            style="font-size:0.9rem;"
+          />
+        </label>
+        <div style="font-size:0.8rem;color:var(--xpay-text-soft);">
+          Method: <strong>{{ method }}</strong> &nbsp;|&nbsp; Path: <span class="mono">{{ path }}</span>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" (click)="closeSaveModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="saveCurrentRequest()">Save Request</button>
+      </div>
+    </div>
+  </div>
+}

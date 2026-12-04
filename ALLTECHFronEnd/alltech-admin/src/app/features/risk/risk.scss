@@ -1,0 +1,24 @@
+// Shared table, tab, KPI and panel styles come from ../finance/finance.scss.
+
+.risk-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) { .risk-kpis { grid-template-columns: 1fr; } }
+
+.risk-rules tbody tr,
+.static-rows tbody tr { cursor: default; }
+.risk-rules td { vertical-align: top; }
+.risk-rules .conditions { max-width: 320px; word-break: break-word; }
+.risk-rules .row-actions { min-width: 210px; }
+
+.muted { color: var(--xpay-text-soft); }
+.small { font-size: 12px; }
+.mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
+
+.banner a { color: inherit; font-weight: 600; }
+
+.waiting-note {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 99px;
+  background: #fff4df; color: #9a6416; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.waiting-note::before { content: '!'; display: inline-grid; place-items: center; width: 14px; height: 14px;
+  border-radius: 50%; background: #9a6416; color: #fff; font-size: 10px; font-weight: 800; }

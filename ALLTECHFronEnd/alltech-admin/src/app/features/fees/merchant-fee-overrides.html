@@ -1,0 +1,129 @@
+﻿<div class="page-head">
+  <div>
+    <div class="breadcrumb"><span>Financial Configuration</span><span>›</span><span>Merchant Fee Overrides</span></div>
+    <h1>Merchant fee overrides</h1>
+    <p>Negotiated exceptions to a plan rule for one merchant. Every override needs independent approval because it changes ALL-Tech Payment revenue.</p>
+  </div>
+  @if (canManage) {
+    <button class="btn btn-primary btn-sm" type="button" (click)="openRequest()">+ Request override</button>
+  }
+</div>
+
+<div class="toolbar">
+  <label class="search-box">
+    <input type="search" placeholder="Search merchant, plan or rule" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </label>
+  <label class="filter-group"><span>Status</span>
+    <select [ngModel]="status()" (ngModelChange)="status.set($event); load()">
+      <option value="">All</option>
+      @for (s of ['pending_approval', 'active', 'expired', 'revoked', 'rejected']; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+    </select>
+  </label>
+</div>
+
+@if (error()) { <div class="alert-box">{{ error() }}</div> }
+
+<div class="panel"><div class="table-wrap">
+  @if (loading()) {
+    <div class="loading-row" style="padding: 20px"><span class="spinner"></span> Loading overrides…</div>
+  } @else if (!filtered().length) {
+    <div class="empty-inline">No overrides.</div>
+  } @else {
+    <table>
+      <thead><tr><th>Merchant</th><th>Plan / rule</th><th>Original</th><th>Negotiated</th><th>Effective</th><th>Expires</th><th>Status</th><th>Approval</th><th></th></tr></thead>
+      <tbody>
+        @for (o of filtered(); track o.id) {
+          <tr>
+            <td><span class="cell-title">{{ o.merchantName || 'Merchant' }}</span><span class="cell-sub mono">{{ shortId(o.merchantId) }}</span></td>
+            <td>{{ o.planCode }} · V{{ o.versionNumber }}<span class="cell-sub">{{ o.ruleName }}</span></td>
+            <td>{{ original(o) }}</td>
+            <td class="cell-title">{{ negotiated(o) }}</td>
+            <td class="muted">{{ fmtDate(o.effectiveFromUtc) }}</td>
+            <td class="muted">{{ o.expiresAtUtc ? fmtDate(o.expiresAtUtc) : 'No expiry' }}</td>
+            <td><span class="status-pill" [attr.data-status]="pillStatus(o.status)">{{ humanize(o.status) }}</span></td>
+            <td>@if (o.approvalRequestId) { <a class="mono" [routerLink]="['/approvals', o.approvalRequestId]">{{ shortId(o.approvalRequestId) }}</a> } @else { — }</td>
+            <td>@if (canManage && o.status === 'active') {
+              <button class="btn btn-ghost btn-xs" type="button" (click)="revoking.set(o)">Revoke</button>
+            }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div></div>
+
+@if (revoking(); as o) {
+  <app-fee-reason-dialog title="Revoke override" confirmLabel="Revoke" tone="danger" [busy]="busy()"
+                         [message]="(o.merchantName || 'This merchant') + ' goes back to the plan rate for ' + o.ruleName + '.'"
+                         (confirmed)="revoke($event)" (cancelled)="revoking.set(null)" />
+}
+
+@if (open()) {
+  <div class="scrim" (click)="open.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-head">
+      <div><h3>Request fee override</h3><p>Creates an approval request. The merchant keeps the plan rate until it is approved.</p></div>
+      <button class="icon-btn" type="button" (click)="open.set(false)" aria-label="Close">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="o-merchant">Merchant</label>
+      @if (!merchantsUnavailable() && merchants().length) {
+        <select id="o-merchant" [ngModel]="merchantId()" (ngModelChange)="merchantId.set($event)">
+          <option value="">Choose a merchant</option>
+          @for (m of merchants(); track m.id) { <option [value]="m.id">{{ m.tradingName || m.name }}</option> }
+        </select>
+      } @else {
+        <input id="o-merchant" placeholder="Merchant ID (GUID)" [ngModel]="merchantManual()" (ngModelChange)="merchantManual.set($event)" />
+        <span class="panel-note">The merchant list is unavailable, so enter the merchant ID.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="o-plan">Fee plan</label>
+      <select id="o-plan" [ngModel]="planId()" (ngModelChange)="pickPlan($event)">
+        <option value="">Choose an active plan</option>
+        @for (p of plans(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+      </select>
+    </div>
+
+    @if (version(); as v) {
+      <div class="field">
+        <label for="o-rule">Rule being overridden (V{{ v.versionNumber }})</label>
+        <select id="o-rule" [ngModel]="ruleId()" (ngModelChange)="ruleId.set($event)">
+          @for (r of v.rules; track r.id) { <option [value]="r.id">{{ r.name }} · {{ ruleScope(r) }}</option> }
+        </select>
+      </div>
+      @if (rule(); as r) {
+        <div class="banner">Original rate: <strong>{{ ruleSummary(r) }}</strong></div>
+      }
+
+      <div class="grid-2-fields">
+        <div class="field"><label for="o-pct">Negotiated percentage (%)</label>
+          <input id="o-pct" type="number" step="0.01" min="0" max="100" [ngModel]="percent()" (ngModelChange)="percent.set($event)" /></div>
+        <div class="field"><label for="o-fixed">Negotiated fixed (ETB)</label>
+          <input id="o-fixed" type="number" step="0.01" min="0" [ngModel]="fixedEtb()" (ngModelChange)="fixedEtb.set($event)" /></div>
+        <div class="field"><label for="o-min">Minimum fee (ETB)</label>
+          <input id="o-min" type="number" step="0.01" min="0" [ngModel]="minEtb()" (ngModelChange)="minEtb.set($event)" /></div>
+        <div class="field"><label for="o-max">Maximum fee (ETB)</label>
+          <input id="o-max" type="number" step="0.01" min="0" [ngModel]="maxEtb()" (ngModelChange)="maxEtb.set($event)" /></div>
+        <div class="field"><label for="o-from">Effective from</label>
+          <input id="o-from" type="datetime-local" [ngModel]="effectiveFrom()" (ngModelChange)="effectiveFrom.set($event)" /></div>
+        <div class="field"><label for="o-exp">Expires (optional)</label>
+          <input id="o-exp" type="datetime-local" [ngModel]="expiresAt()" (ngModelChange)="expiresAt.set($event)" /></div>
+      </div>
+    }
+
+    <div class="field">
+      <label for="o-reason">Reason</label>
+      <textarea id="o-reason" rows="3" placeholder="e.g. Commercial pricing agreement, signed 1 Nov" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+    </div>
+
+    <div class="drawer-foot actions-bar" style="justify-content: flex-end">
+      <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(false)" [disabled]="busy()">Cancel</button>
+      <button class="btn btn-gold btn-sm" type="button" (click)="request()" [disabled]="busy() || !canRequest()">
+        {{ busy() ? 'Submitting…' : 'Submit for approval' }}
+      </button>
+    </div>
+  </aside>
+}

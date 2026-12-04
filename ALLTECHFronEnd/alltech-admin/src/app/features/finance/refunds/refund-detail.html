@@ -1,0 +1,136 @@
+@if (record(); as r) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span><a routerLink="/refunds">Refunds</a><span class="sep">/</span><span>Refund</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1 class="mono">{{ shortId(r.id) }}</h1>
+      <p>{{ merchants.name(r.merchantId) }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/refunds">Refunds</a>
+      <app-fin-badge [label]="r.status" />
+    </div>
+  </div>
+
+  @if (banner(); as b) { <div class="banner" [attr.data-tone]="b.tone">{{ b.text }}</div> }
+  @if (steps(); as s) { <app-fin-stepper [steps]="s" [approvalId]="approval()?.id ?? null" /> }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Refund</span><button class="copy-btn" type="button" (click)="copy(r.id)">{{ r.id }}</button></div>
+    <div class="fact"><span>Original transaction</span>
+      @if (r.originalTransactionId) { <button class="copy-btn" type="button" (click)="copy(r.originalTransactionId)">{{ r.originalTransactionId }}</button> }
+      @else { <strong>—</strong> }
+    </div>
+    <div class="fact"><span>Original amount</span><strong>{{ money(r.originalAmount, r.currency) }}</strong></div>
+    <div class="fact"><span>Refund amount</span><strong>{{ money(r.requestedAmount, r.currency) }}</strong></div>
+    <div class="fact"><span>Previously refunded</span><strong>{{ money(r.previouslyRefundedAmount, r.currency) }}</strong></div>
+    <div class="fact"><span>Remaining refundable</span><strong>{{ money(r.remainingRefundableAmount, r.currency) }}</strong></div>
+    <div class="fact"><span>Reason</span><strong>{{ r.reason || '—' }}</strong></div>
+    <div class="fact"><span>Approval</span><strong>{{ approvalLabel(approval()) }}</strong></div>
+  </div>
+
+  @if (actionsFor(r); as actions) {
+    @if (actions.length) {
+      <div class="page-actions" style="margin-bottom: 12px">
+        @for (a of actions; track a.actionType) {
+          <button class="btn btn-sm" [class.btn-primary]="a.tone !== 'danger'" [class.btn-danger]="a.tone === 'danger'" type="button"
+                  [disabled]="isPending(a)" (click)="ask(a)">{{ isPending(a) ? 'Waiting for approval' : a.label }}</button>
+        }
+      </div>
+    }
+  }
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h3>Original transaction</h3></div>
+        <div class="panel-body">
+          @if (transaction(); as t) {
+            <div class="kv"><span>Status</span><app-fin-badge [label]="t.transaction.status" /></div>
+            <div class="kv"><span>Amount</span><strong>{{ money(t.transaction.amount, t.transaction.currency) }}</strong></div>
+            <div class="kv"><span>Already refunded</span><strong>{{ money(t.transaction.amountRefunded, t.transaction.currency) }}</strong></div>
+            <div class="kv"><span>Provider</span><strong>{{ t.transaction.provider || '—' }}</strong></div>
+            <div class="kv"><span>Provider reference</span><strong class="mono">{{ t.transaction.providerReference || '—' }}</strong></div>
+            <div class="kv"><span>Created</span><strong>{{ when(t.transaction.createdAtUtc) }}</strong></div>
+          } @else {
+            <p class="side-note">The original transaction is not available.</p>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Ledger entries</h3><span class="panel-note">Posted by Payment for this refund</span></div>
+        <div class="panel-body">
+          @if (ledger() === null) {
+            <div class="skel-row"></div>
+          } @else if (!ledger()!.length) {
+            <p class="side-note">Nothing posted yet. Entries appear once Payment executes the refund.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table">
+                <thead><tr><th>Entry</th><th>Account</th><th>Type</th><th class="num">Amount</th><th>Posted</th></tr></thead>
+                <tbody>
+                  @for (e of ledger(); track e.id) {
+                    <tr [routerLink]="['/ledger/accounts', e.accountId]">
+                      <td class="mono">{{ shortId(e.id) }}</td>
+                      <td>{{ humanize(e.accountType) }}</td>
+                      <td><app-fin-badge [label]="e.entryType" tone="info" /></td>
+                      <td class="num">{{ money(e.amount, e.currency) }}</td>
+                      <td>{{ when(e.postingDateUtc) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>History</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (e of r.approvalHistory; track $index) {
+              <li><span><strong>{{ humanize(e.event) }}</strong>@if (e.detail) {<br /><small>{{ e.detail }}</small>}</span><small>{{ when(e.atUtc) }}</small></li>
+            } @empty { <li>No entries yet.</li> }
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Approval requests</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (a of history(); track a.id) {
+              <li>
+                <span><a [routerLink]="['/approvals', a.id]">{{ actionLabel(a.actionType) }}</a><br /><small>{{ a.reason }}</small></span>
+                <span><app-fin-badge [label]="approvalLabel(a)" [tone]="approvalTone(a)" [raw]="true" /><br /><small>{{ when(a.requestedAtUtc) }}</small></span>
+              </li>
+            } @empty { <li>No approval has been requested for this refund.</li> }
+          </ul>
+        </div>
+      </section>
+    </div>
+    <aside class="panel"><div class="panel-body">
+      <h3>How to read this</h3>
+      <p class="side-note">Approved, Processing and Succeeded mean different things. The banner states which step this refund is actually in.</p>
+      <p class="side-note">Requesting approval does not change anything in Payment. A second person must approve; Admin then delivers the decision to Payment, which posts the refund to the ledger.</p>
+      <p class="side-note">Rejecting or holding a refund is not offered here yet: Payment does not expose those actions to Admin's approval engine.</p>
+      <div class="kv"><span>Provider reference</span><strong class="mono">{{ r.providerRefundReference || '—' }}</strong></div>
+      <div class="kv"><span>Created</span><strong>{{ when(r.createdAtUtc) }}</strong></div>
+    </div></aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Refund" owner="Payment" />
+} @else {
+  <div class="empty-state"><h2>Refund not found</h2><p>{{ error() || 'Payment has no refund with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/refunds">Back to refunds</a></p></div>
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'" [tone]="a.tone ?? 'primary'"
+                         [busy]="submitting()" (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

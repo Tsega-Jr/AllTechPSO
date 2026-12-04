@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: XPay Admin Dashboard
+  version: 0.1.0
+  description: >
+    ADM-01-T04 Pattern B dashboard. Each section returns status ok | stale | unavailable.
+    Grey "no data" is distinct from a numeric zero and from unavailable.
+servers:
+  - url: http://localhost:7093
+paths:
+  /api/v1/admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      summary: Aggregated platform overview
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard payload with per-section status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelopeDashboard"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Missing dashboard.view
+  /api/v1/admin/dashboard/trends:
+    get:
+      operationId: getAdminDashboardTrends
+      parameters:
+        - name: days
+          in: query
+          required: true
+          schema:
+            type: integer
+            enum: [7, 30]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Trend series; owner-backed sections are unavailable until PI-01 ships
+  /api/v1/admin/dashboard/provider-health:
+    get:
+      operationId: getAdminDashboardProviderHealth
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Provider health strip (PI-02); unavailable when Payment is down
+  /api/v1/admin/dashboard/work-queue:
+    get:
+      operationId: getAdminDashboardWorkQueue
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Local Admin work-queue links (alerts, flags, maintenance)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SectionStatus:
+      type: string
+      enum: [ok, stale, unavailable, no_data]
+    DashboardSection:
+      type: object
+      required: [status, asOf]
+      properties:
+        status:
+          $ref: "#/components/schemas/SectionStatus"
+        asOf:
+          type: string
+          format: date-time
+        data:
+          nullable: true
+    KpiCard:
+      type: object
+      required: [key, label, status]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        value:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        delta:
+          type: string
+          nullable: true
+        positive:
+          type: boolean
+          nullable: true
+        status:
+          $ref: "#/components/schemas/SectionStatus"
+        paymentScoped:
+          type: boolean
+    ApiEnvelopeDashboard:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            asOf:
+              type: string
+              format: date-time
+            kpis:
+              type: array
+              items:
+                $ref: "#/components/schemas/KpiCard"
+            providerHealth:
+              $ref: "#/components/schemas/DashboardSection"
+            methodMix:
+              $ref: "#/components/schemas/DashboardSection"
+            recentTransactions:
+              $ref: "#/components/schemas/DashboardSection"
+            workQueue:
+              $ref: "#/components/schemas/DashboardSection"
+        error:
+          nullable: true

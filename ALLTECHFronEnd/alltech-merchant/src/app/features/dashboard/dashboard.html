@@ -1,0 +1,478 @@
+<!-- =====================================================================
+     MER-01-T05: Merchant Dashboard (Simplified & Aligned Specification)
+     1) Cards: today's sales, success rate, pending, balance
+     2) 7/30-day trend chart (Chart.js)
+     3) Latest transactions
+     4) Alert strip (fraud, webhook failing)
+     ===================================================================== -->
+
+<!-- 1. Alert Strip (Fraud alert counter & Webhook failing) -->
+@if (alerts().length > 0) {
+  <section class="alert-strip-container" aria-label="Operational and risk alerts">
+    @for (alert of alerts(); track alert.id) {
+      <div class="alert-banner" [class.alert-fraud]="alert.type === 'fraud'" [class.alert-webhook]="alert.type === 'webhook'">
+        <div class="alert-content">
+          <div class="alert-icon-wrap">
+            @if (alert.type === 'fraud') {
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            } @else {
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            }
+          </div>
+
+          <div class="alert-text-group">
+            <div class="alert-title-row">
+              <span class="alert-tag">
+                {{ alert.title }}
+                @if (alert.type === 'fraud') {
+                  <span class="counter-badge">({{ fraudCounter() }})</span>
+                }
+              </span>
+              <span class="alert-msg">{{ alert.message }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert-actions">
+          <a [routerLink]="resolvePath(alert.actionUrl)" class="alert-action-btn">
+            {{ alert.actionLabel }}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <button type="button" class="alert-close-btn" (click)="dismissAlert(alert.id)" title="Dismiss alert">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<!-- Action feedback toast for developer dashboard -->
+@if (devActionFeedback()) {
+  <div class="dev-toast-banner" role="status" aria-live="polite">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    <span>{{ devActionFeedback() }}</span>
+  </div>
+}
+
+<!-- Page Header -->
+<div class="page-head">
+  <h1>
+    @if (isDeveloperDashboard()) {
+      Developer Dashboard
+    } @else {
+      Dashboard
+    }
+  </h1>
+
+  <div class="header-right-meta">
+
+    <span class="tenant-badge">
+      <span class="tenant-dot"></span>
+      Tenant: {{ merchantName() }}
+    </span>
+    <span class="cache-badge" title="Telemetry ingestion mode">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      @if (isDeveloperDashboard()) { Live Telemetry } @else { 30s Cache }
+    </span>
+  </div>
+</div>
+
+@if (isDeveloperDashboard()) {
+  <!-- =====================================================================
+       DEVELOPER DASHBOARD
+       1) Cards: requests today, error rate, average latency
+       2) Integration checklist (keys, webhook, test payment)
+       3) Recent API calls
+       ===================================================================== -->
+
+  <!-- 1. Developer Cards (Requests today, Error rate, Average latency) -->
+  <section class="dev-kpi-grid" aria-label="Developer telemetry metrics">
+    @for (card of developerCards(); track card.key) {
+      <article class="kpi-card dev-card" [attr.data-key]="card.key">
+        <div class="kpi-header">
+          <span class="kpi-label">{{ card.label }}</span>
+          <div class="kpi-icon dev-icon" [attr.data-icon]="card.icon">
+            @switch (card.icon) {
+              @case ('requests') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+              }
+              @case ('error_rate') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              }
+              @case ('latency') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="kpi-body">
+          <span class="kpi-val">{{ card.amount }}</span>
+        </div>
+
+        <div class="kpi-footer">
+          <span class="kpi-delta" [class.positive]="card.positive">
+            @if (card.positive) {
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+            }
+            {{ card.delta }}
+          </span>
+          <span class="kpi-hint">{{ card.hint }}</span>
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- 2. API Traffic & Ingestion Volume Chart (Main Timeline) -->
+  <article class="dev-chart-card dev-traffic-card">
+    <header class="dev-chart-header">
+      <div class="chart-title-block">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--xpay-dark-blue)"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Inbound Traffic & Ingestion Velocity
+        </h3>
+        <p class="chart-subtitle">Real-time HTTP request throughput and error incident telemetry over time</p>
+      </div>
+
+      <div class="dev-chart-controls">
+        <div class="timeframe-toggle" role="group" aria-label="Select traffic period">
+          <button
+            type="button"
+            class="toggle-pill"
+            [class.active]="devTrafficPeriod() === '24h'"
+            (click)="setDevTrafficPeriod('24h')">
+            Last 24 Hours
+          </button>
+          <button
+            type="button"
+            class="toggle-pill"
+            [class.active]="devTrafficPeriod() === '7d'"
+            (click)="setDevTrafficPeriod('7d')">
+            Last 7 Days
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="chart-canvas-wrapper" style="height: 290px;">
+      <canvas #devTrafficCanvas></canvas>
+    </div>
+
+    <footer class="dev-chart-footer-stats">
+      <div class="chart-stat-item">
+        <span class="stat-lbl">Inbound Throughput</span>
+        <span class="stat-val">{{ backendMetrics()?.requestsToday || '19' }} calls</span>
+      </div>
+      <div class="chart-stat-item">
+        <span class="stat-lbl">Peak Rate</span>
+        <span class="stat-val">~4.2 req/sec</span>
+      </div>
+      <div class="chart-stat-item">
+        <span class="stat-lbl">Average Latency</span>
+        <span class="stat-val highlight-amber">{{ backendMetrics()?.avgLatency || '192 ms' }}</span>
+      </div>
+      <div class="chart-stat-item">
+        <span class="stat-lbl">Health Score</span>
+        <span class="stat-val highlight-green">{{ devStatusCounts().successRate }}% Healthy</span>
+      </div>
+    </footer>
+  </article>
+
+  <!-- 3. Performance & HTTP Status Split Grid -->
+  <div class="dev-charts-split-grid">
+    <!-- Left: Response Latency Curve -->
+    <article class="dev-chart-card">
+      <header class="dev-chart-header">
+        <div class="chart-title-block">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:#f59e0b"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Gateway Response Latency
+          </h3>
+          <p class="chart-subtitle">Round-trip response time curve across edge services</p>
+        </div>
+        <span class="badge-latency-pill">{{ backendMetrics()?.avgLatency || '192 ms' }} avg</span>
+      </header>
+
+      <div class="chart-canvas-wrapper" style="height: 210px;">
+        <canvas #devLatencyCanvas></canvas>
+      </div>
+    </article>
+
+    <!-- Right: HTTP Status Code Distribution -->
+    <article class="dev-chart-card">
+      <header class="dev-chart-header">
+        <div class="chart-title-block">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:#10b981"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            HTTP Status Distribution
+          </h3>
+          <p class="chart-subtitle">Response codes returned to client applications</p>
+        </div>
+        <span class="badge-success-pill">{{ devStatusCounts().successRate }}% 2xx</span>
+      </header>
+
+      <div class="status-donut-layout">
+        <div class="chart-canvas-wrapper donut-canvas-wrap" style="height: 180px; width: 180px;">
+          <canvas #devStatusCanvas></canvas>
+          <div class="donut-center-text">
+            <span class="donut-pct">{{ devStatusCounts().successRate }}%</span>
+            <span class="donut-lbl">Success</span>
+          </div>
+        </div>
+
+        <div class="status-legend-list">
+          <div class="status-legend-item">
+            <span class="status-dot dot-success"></span>
+            <div class="status-legend-info">
+              <span class="legend-name">2xx Success</span>
+              <span class="legend-detail">{{ devStatusCounts().success }} calls</span>
+            </div>
+            <span class="legend-share">{{ devStatusCounts().successRate }}%</span>
+          </div>
+
+          <div class="status-legend-item">
+            <span class="status-dot dot-warning"></span>
+            <div class="status-legend-info">
+              <span class="legend-name">4xx Client Errors</span>
+              <span class="legend-detail">{{ devStatusCounts().clientErrors }} calls</span>
+            </div>
+            <span class="legend-share">{{ ((devStatusCounts().clientErrors / (devStatusCounts().total || 1)) * 100).toFixed(1) }}%</span>
+          </div>
+
+          <div class="status-legend-item">
+            <span class="status-dot dot-error"></span>
+            <div class="status-legend-info">
+              <span class="legend-name">5xx Server Errors</span>
+              <span class="legend-detail">{{ devStatusCounts().serverErrors }} calls</span>
+            </div>
+            <span class="legend-share">{{ ((devStatusCounts().serverErrors / (devStatusCounts().total || 1)) * 100).toFixed(1) }}%</span>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- 4. Top Endpoints Activity Breakdown -->
+  <article class="dev-chart-card dev-endpoints-card">
+    <header class="dev-chart-header">
+      <div class="chart-title-block">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--xpay-dark-blue)"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Top Endpoint Activity & Route Share
+        </h3>
+        <p class="chart-subtitle">Distribution of incoming requests across payment and gateway APIs</p>
+      </div>
+
+      <a [routerLink]="resolvePath('/developer/api-logs')" class="btn-goto-logs">
+        <span>View In-Depth Logs</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+    </header>
+
+    <div class="endpoints-list">
+      @for (ep of devEndpoints(); track ep.endpoint) {
+        <div class="endpoint-row">
+          <div class="endpoint-info">
+            <span class="method-tag" [attr.data-method]="ep.method">{{ ep.method }}</span>
+            <span class="endpoint-path mono">{{ ep.endpoint }}</span>
+          </div>
+
+          <div class="endpoint-progress-wrapper">
+            <div class="endpoint-bar-bg">
+              <div class="endpoint-bar-fill" [style.width.%]="ep.percentage"></div>
+            </div>
+            <span class="endpoint-stat-label">{{ ep.calls }} calls ({{ ep.percentage }}%)</span>
+          </div>
+        </div>
+      }
+    </div>
+  </article>
+} @else {
+  <!-- =====================================================================
+       BUSINESS / OWNER DASHBOARD
+       1) Cards: today's sales, success rate, pending, balance
+       2) 7/30-day trend chart (Chart.js)
+       3) Latest transactions
+       ===================================================================== -->
+
+  <!-- 1. Core Cards (today's sales, success rate, pending, balance) -->
+  <section class="kpi-grid">
+    @for (card of cards; track card.key) {
+      <article class="kpi-card" [attr.data-key]="card.key">
+        <div class="kpi-header">
+          <span class="kpi-label">{{ card.label }}</span>
+          <div class="kpi-icon" [attr.data-icon]="card.icon">
+            @switch (card.icon) {
+              @case ('sales') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              }
+              @case ('rate') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+              }
+              @case ('pending') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              }
+              @case ('balance') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/></svg>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="kpi-body">
+          <span class="kpi-val">
+            @if (card.currency) {
+              <span class="curr">{{ card.currency }}</span>
+            }
+            {{ card.amount }}
+          </span>
+        </div>
+
+        <div class="kpi-footer">
+          <span class="kpi-delta" [class.positive]="card.positive">
+            @if (card.positive && card.delta.includes('%')) {
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+            }
+            {{ card.delta }}
+          </span>
+          <span class="kpi-hint">{{ card.hint }}</span>
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- 2. 7/30-Day Trend Chart (Chart.js) -->
+  <article class="chart-panel">
+    <header class="chart-panel-header">
+      <div class="chart-title-group">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--xpay-dark-blue)"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Sales Volume & Processing Trend
+        </h3>
+        <span class="chart-subtitle">Gross processed volume in ETB</span>
+      </div>
+
+      <!-- 7/30-Day Range Switcher -->
+      <div class="time-range-toggle" role="group" aria-label="Select chart trend timeframe">
+        <button
+          type="button"
+          class="time-btn"
+          [class.active]="selectedTrend() === '7d'"
+          (click)="setTrend('7d')">
+          7 Days
+        </button>
+        <button
+          type="button"
+          class="time-btn"
+          [class.active]="selectedTrend() === '30d'"
+          (click)="setTrend('30d')">
+          30 Days
+        </button>
+      </div>
+    </header>
+
+    <div class="chart-canvas-wrapper">
+      <canvas #chartCanvas aria-label="7/30-day merchant sales trend chart"></canvas>
+    </div>
+  </article>
+
+  <!-- 3. Latest Transactions Table -->
+  <article class="transactions-card">
+    <header class="table-header">
+      <div class="table-title">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--xpay-dark-blue)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Latest Transactions
+        </h3>
+        <span class="table-count">Showing latest {{ latestTransactions.length }} transactions</span>
+      </div>
+
+      <a [routerLink]="resolvePath('/transactions')" class="btn-view-all">
+        View All
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+    </header>
+
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Customer</th>
+            <th>Method</th>
+            <th class="text-right">Amount (ETB)</th>
+            <th>Status</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (txn of latestTransactions; track txn.ref) {
+            <tr>
+              <td>
+                <div class="ref-wrap">
+                  <span class="mono">{{ txn.ref }}</span>
+                  <button
+                    type="button"
+                    class="btn-copy"
+                    [class.copied]="copiedRef() === txn.ref"
+                    (click)="copyRef(txn.ref, $event)"
+                    [title]="copiedRef() === txn.ref ? 'Copied!' : 'Copy reference code'">
+                    @if (copiedRef() === txn.ref) {
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    } @else {
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    }
+                  </button>
+                </div>
+              </td>
+
+              <td>
+                <div class="customer-info">
+                  <span class="avatar-sm">{{ getInitials(txn.customer) }}</span>
+                  <span class="customer-name">{{ txn.customer }}</span>
+                </div>
+              </td>
+
+              <td>
+                <span class="rail-tag">
+                  <span class="rail-dot" [class]="txn.railKey"></span>
+                  {{ txn.method }}
+                </span>
+              </td>
+
+              <td class="text-right">
+                <span class="amount-val">{{ txn.amount }}</span>
+              </td>
+
+              <td>
+                <span class="status-badge" [attr.data-status]="txn.status">
+                  <span class="status-dot-sm"></span>
+                  {{ txn.status }}
+                </span>
+              </td>
+
+              <td>
+                <span class="time-col">{{ txn.time }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" style="padding:48px 20px;text-align:center;color:var(--xpay-text-soft);">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--xpay-slate)">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  <span style="font-weight:600;font-size:0.92rem;color:var(--xpay-navy)">No transactions yet</span>
+                  <span style="font-size:0.82rem">Live customer payments will appear here in real-time.</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+}

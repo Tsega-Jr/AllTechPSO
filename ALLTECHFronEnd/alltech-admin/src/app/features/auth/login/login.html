@@ -1,0 +1,57 @@
+﻿<div class="auth-wrap">
+  <div class="auth-card">
+    <img class="auth-logo" src="/alltech-logo.svg" alt="ALL-Tech Payment" />
+    <h1>Welcome back</h1>
+    <p class="auth-note">Log in to ALL-Tech Payment to manage your platform.</p>
+
+    @if (error) {
+      <p class="auth-alert">{{ error }}</p>
+    }
+
+    @if (notice) {
+      <p class="auth-notice">{{ notice }}</p>
+    }
+
+    @if (mfaToken) {
+    <form (ngSubmit)="onVerify()">
+      <p class="auth-note">
+        @if (useRecoveryCode) {
+          Enter one of the recovery codes you saved when you set up two-factor authentication. Each code works once.
+        } @else {
+          Enter the 6-digit code from your authenticator app.
+        }
+      </p>
+      <label class="field">
+        <span>{{ useRecoveryCode ? 'Recovery code' : 'Authentication code' }}</span>
+        @if (useRecoveryCode) {
+          <input type="text" name="code" [(ngModel)]="code" required placeholder="xxxxx-xxxxx" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        } @else {
+          <input type="text" name="code" [(ngModel)]="code" required placeholder="123456" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" />
+        }
+      </label>
+      <div class="auth-row split">
+        <button class="auth-link" type="button" (click)="toggleRecovery()">{{ useRecoveryCode ? 'Use the authenticator app' : 'Use a recovery code' }}</button>
+        <button class="auth-link" type="button" (click)="startOver()">Start over</button>
+      </div>
+      <button class="auth-btn" type="submit" [disabled]="busy || !code.trim()">{{ busy ? 'Verifying…' : 'Verify' }}</button>
+    </form>
+    } @else {
+    <form (ngSubmit)="onSubmit()">
+      <label class="field">
+        <span>Phone number</span>
+        <input type="tel" name="phone" [(ngModel)]="phone" required placeholder="+251 9XX XXX XXXX" autocomplete="tel" inputmode="tel" autocapitalize="none" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" [(ngModel)]="password" required placeholder="&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;" autocomplete="current-password" />
+      </label>
+      <div class="auth-row">
+        <a routerLink="/auth/forgot-password">Forgot password?</a>
+      </div>
+      <button class="auth-btn" type="submit" [disabled]="busy">{{ busy ? 'Signing in…' : 'Log in' }}</button>
+    </form>
+    }
+
+    <p class="auth-switch">Staff accounts are provisioned by your ALL-Tech Payment administrator.</p>
+  </div>
+</div>

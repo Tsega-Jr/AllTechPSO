@@ -1,0 +1,344 @@
+<div class="page-head">
+  <div class="title-group">
+    <div class="title-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M7 9h10M7 13h5M7 17h3"></path>
+      </svg>
+    </div>
+    <div>
+      <h1>Transactions</h1>
+      <p>Search and review payment activity across merchants.</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" type="button" [disabled]="loading()" (click)="load()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"></path></svg>
+      Refresh
+    </button>
+    <app-report-export />
+  </div>
+</div>
+
+<section class="metrics-grid" aria-label="Transaction summary">
+  <article class="metric-card metric-blue">
+    <div class="metric-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15l-3-3M20 17H5l3 3"></path><path d="M19 7v4M5 17v-4"></path></svg>
+    </div>
+    <div class="metric-copy"><span>Matching transactions</span><strong>{{ totalCount().toLocaleString() }}</strong><small>Based on current filters</small></div>
+    <span class="metric-watermark">↗</span>
+  </article>
+  <article class="metric-card metric-teal">
+    <div class="metric-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18M7 15h3"></path></svg>
+    </div>
+    <div class="metric-copy"><span>Volume on this page</span><strong>{{ pageVolume().value }}</strong><small>{{ pageVolume().note }}</small></div>
+    <span class="metric-watermark">ETB</span>
+  </article>
+  <article class="metric-card metric-green">
+    <div class="metric-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
+    </div>
+    <div class="metric-copy"><span>Success rate · this page</span><strong>{{ successRate() }}%</strong><small>{{ successCount() }} successful transactions</small></div>
+    <span class="metric-watermark">✓</span>
+  </article>
+  <article class="metric-card metric-red">
+    <div class="metric-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"></path><path d="M12 9v4m0 3h.01"></path></svg>
+    </div>
+    <div class="metric-copy"><span>Failed · this page</span><strong>{{ failedCount() }}</strong><small>Failed or canceled transactions</small></div>
+    <span class="metric-watermark">!</span>
+  </article>
+</section>
+
+<form class="filter-panel" (submit)="applyFilters($event)">
+  <div class="filter-main">
+    <label class="filter-group search-filter">
+      <span>Search</span>
+      <div class="search-input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        <input type="search" placeholder="Search by transaction reference…" [value]="search()" (input)="search.set(valueOf($event))" />
+      </div>
+    </label>
+    <div class="filter-group merchant-filter">
+      <label for="transaction-merchant">Merchant</label>
+      <div class="merchant-picker">
+        <input
+          id="transaction-merchant"
+          type="search"
+          autocomplete="off"
+          placeholder="Search merchants…"
+          [value]="merchantSearch()"
+          (focus)="merchantPickerOpen.set(true)"
+          (input)="onMerchantSearch($event)"
+          (keydown.escape)="merchantPickerOpen.set(false)" />
+        @if (merchantId()) {
+          <button class="merchant-clear" type="button" aria-label="Clear merchant selection" (click)="clearMerchantSelection()">×</button>
+        }
+        @if (merchantPickerOpen()) {
+          <div class="merchant-options">
+            @if (merchantLookupLoading()) {
+              <span class="merchant-option-state">Searching merchants…</span>
+            } @else if (merchantLookupError()) {
+              <span class="merchant-option-state merchant-option-error">{{ merchantLookupError() }}</span>
+            } @else if (merchants().length) {
+              @for (merchant of merchants(); track merchant.id) {
+                <button type="button" (click)="selectMerchant(merchant)">
+                  <strong>{{ merchant.legalName || merchant.name }}</strong>
+                  @if (merchant.legalName && merchant.name !== merchant.legalName) {
+                    <small>{{ merchant.name }}</small>
+                  }
+                </button>
+              }
+            } @else {
+              <span class="merchant-option-state">No merchants found.</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <label class="filter-group">
+      <span>Status</span>
+      <select [value]="status()" (change)="status.set(valueOf($event))">
+        <option value="">All statuses</option>
+        @for (item of statuses; track item) { <option [value]="item">{{ item | titlecase }}</option> }
+      </select>
+    </label>
+    <label class="filter-group">
+      <span>Type</span>
+      <select [value]="type()" (change)="type.set(valueOf($event))">
+        <option value="">All types</option>
+        @for (item of types; track item) { <option [value]="item">{{ item | titlecase }}</option> }
+      </select>
+    </label>
+    <label class="filter-group">
+      <span>Provider</span>
+      <input type="text" placeholder="All providers" [value]="provider()" (input)="provider.set(valueOf($event))" />
+    </label>
+    <label class="filter-group currency-filter">
+      <span>Currency</span>
+      <input type="text" maxlength="3" placeholder="All" [value]="currency()" (input)="currency.set(valueOf($event))" />
+    </label>
+  </div>
+  <div class="filter-bottom">
+    <button class="advanced-toggle" type="button" [attr.aria-expanded]="advancedFiltersOpen()" (click)="advancedFiltersOpen.set(!advancedFiltersOpen())">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 12h10m-7 5h4"></path></svg>
+      Advanced filters
+      @if (activeFilterCount()) { <span class="filter-count">{{ activeFilterCount() }}</span> }
+      <span class="chevron" [class.expanded]="advancedFiltersOpen()">⌄</span>
+    </button>
+    <div class="filter-actions">
+      <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Clear filters</button>
+      <button class="btn btn-primary btn-sm" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"></path></svg>
+        Apply filters
+      </button>
+    </div>
+  </div>
+  @if (advancedFiltersOpen()) {
+    <div class="advanced-fields">
+      <label class="filter-group date-filter"><span>From date</span><input type="date" [value]="startDate()" (change)="startDate.set(valueOf($event))" /></label>
+      <label class="filter-group date-filter"><span>To date</span><input type="date" [value]="endDate()" (change)="endDate.set(valueOf($event))" /></label>
+    </div>
+  }
+</form>
+
+@if (exportError()) {
+  <div class="alert-box">{{ exportError() }}</div>
+}
+@if (merchantNamesError()) {
+  <div class="alert-box">{{ merchantNamesError() }}</div>
+}
+
+@if (error()) {
+  <div class="panel state-panel">
+    <div class="state-icon error-icon">!</div>
+    <h2>Could not load transactions</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <section class="panel table-panel">
+    <div class="table-heading">
+      <div>
+        <h2>All transactions</h2>
+        <p>{{ totalCount().toLocaleString() }} results matching the current filters</p>
+      </div>
+      <span class="live-indicator"><i></i> Payment data</span>
+    </div>
+    @if (loading()) {
+      <div class="state-panel loading-state"><span class="spinner"></span><span>Loading transactions…</span></div>
+    } @else if (!transactions()?.items?.length) {
+      <div class="state-panel">
+        <div class="state-icon">↗</div>
+        <h2>No transactions found</h2>
+        <p>Try changing or clearing the filters.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Transaction</th>
+              <th>Merchant</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th class="num">Amount</th>
+              <th class="num">Fee</th>
+              <th>Provider</th>
+              <th>Created</th>
+              <th class="actions-heading">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (transaction of transactions()!.items; track transaction.id) {
+              <tr class="transaction-row" (click)="openDetail(transaction)">
+                <td>
+                  <span class="primary-cell">{{ transaction.providerReference || shortId(transaction.id) }}</span>
+                  <span class="secondary-cell mono">{{ shortId(transaction.id) }}</span>
+                </td>
+                <td class="merchant-cell"><span class="merchant-avatar">{{ merchantName(transaction.merchantId).slice(0, 1) | uppercase }}</span><span class="merchant-name">{{ merchantName(transaction.merchantId) }}</span></td>
+                <td><span class="type-pill" [attr.data-type]="transaction.type">{{ transaction.type | titlecase }}</span></td>
+                <td><span class="status-badge" [attr.data-tone]="statusTone(transaction.status)"><i></i>{{ transaction.status | titlecase }}</span></td>
+                <td class="num amount-cell">{{ money(transaction.amount, transaction.currency) }}</td>
+                <td class="num muted">{{ money(transaction.feeAmount, transaction.currency) }}</td>
+                <td><span class="provider-name">{{ transaction.provider || '—' }}</span></td>
+                <td class="muted date-cell">{{ fmtDate(transaction.createdAtUtc) }}</td>
+                <td><button class="view-button" type="button" (click)="$event.stopPropagation(); openDetail(transaction)">View</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <div class="pagination-bar">
+    <div class="pagination-summary">
+      Showing <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> of <strong>{{ totalCount().toLocaleString() }}</strong> transactions
+    </div>
+    <label class="page-size-control">Rows per page
+      <select [value]="pageSize()" (change)="changePageSize($event)">
+        @for (size of pageSizeOptions; track size) { <option [value]="size">{{ size }}</option> }
+      </select>
+    </label>
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Transaction pages">
+      <button class="page-control page-arrow" type="button" aria-label="Previous page" [disabled]="page() === 1" (click)="goToPage(page() - 1)">‹</button>
+      @for (item of pageNumbers(); track $index) {
+        @if (item === '…') {
+          <span class="page-ellipsis">…</span>
+        } @else {
+          <button class="page-control" type="button" [class.active]="item === page()" (click)="goToPage(item)">{{ item }}</button>
+        }
+      }
+      <button class="page-control page-arrow" type="button" aria-label="Next page" [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)">›</button>
+      </nav>
+    }
+  </div>
+}
+
+@if (selectedTransaction(); as transaction) {
+  <div class="scrim" (click)="closeDetail()"></div>
+  <aside class="drawer" aria-label="Transaction details">
+    <header class="drawer-head">
+      <div class="drawer-title">
+        <div class="drawer-type-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M7 9h10M7 13h5"></path></svg>
+        </div>
+        <div>
+          <p class="eyebrow">Transaction details</p>
+          <h2>{{ transaction.type | titlecase }}</h2>
+          <span class="mono drawer-id">{{ transaction.id }}</span>
+        </div>
+      </div>
+      <button class="close-button" type="button" aria-label="Close details" (click)="closeDetail()">×</button>
+    </header>
+    <div class="drawer-content">
+      <div class="detail-hero">
+        <div class="detail-amount">
+          <span>Transaction amount</span>
+          <strong>{{ money(transaction.amount, transaction.currency) }}</strong>
+          <span class="status-badge" [attr.data-tone]="statusTone(transaction.status)"><i></i>{{ transaction.status | titlecase }}</span>
+        </div>
+        <div class="detail-ref">
+          <span>Provider reference</span>
+          <strong class="mono">{{ transaction.providerReference || 'Not provided' }}</strong>
+        </div>
+      </div>
+
+      <section class="detail-section">
+        <h3><span class="section-icon">⌘</span> Transaction overview</h3>
+        <dl class="facts">
+          <div><dt>Merchant</dt><dd>{{ merchantName(transaction.merchantId) }}</dd></div>
+          <div><dt>Merchant ID</dt><dd class="mono">{{ transaction.merchantId }}</dd></div>
+          <div><dt>Customer</dt><dd>{{ transaction.customerReference || (transaction.customerId ? shortId(transaction.customerId) : '—') }}</dd></div>
+          <div><dt>Provider</dt><dd>{{ transaction.provider || '—' }}</dd></div>
+          <div><dt>Payment type</dt><dd>{{ transaction.type | titlecase }}</dd></div>
+          <div><dt>Refunded amount</dt><dd>{{ money(transaction.amountRefunded, transaction.currency) }}</dd></div>
+          <div><dt>Fee amount</dt><dd>{{ money(transaction.feeAmount, transaction.currency) }}</dd></div>
+          <div><dt>Created</dt><dd>{{ fmtDate(transaction.createdAtUtc) }}</dd></div>
+          <div><dt>Ledger settlement</dt><dd><span class="settled-state" [class.is-settled]="transaction.settledToLedger"><i></i>{{ transaction.settledToLedger ? 'Settled' : 'Not settled' }}</span></dd></div>
+          @if (transaction.description) { <div class="wide-fact"><dt>Description</dt><dd>{{ transaction.description }}</dd></div> }
+          @if (transaction.failureCode || transaction.failureMessage) {
+            <div class="wide-fact failure-fact">
+              <dt>Failure</dt><dd>{{ transaction.failureCode || '' }} {{ transaction.failureMessage || '' }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      @if (detailLoading()) {
+        <div class="section-state"><span class="spinner"></span> Loading related activity…</div>
+      } @else if (detailError()) {
+        <div class="section-error">{{ detailError() }}</div>
+      } @else if (detail(); as info) {
+        <section class="detail-section">
+          <h3><span class="section-icon">↻</span> Payment attempts <span class="section-count">{{ info.attempts.length }}</span></h3>
+          @for (attempt of info.attempts; track attempt.id) {
+            <div class="activity-row">
+              <div><strong>Attempt {{ attempt.attemptNumber }}</strong><span>{{ attempt.providerCode || 'Provider not specified' }}</span><span class="mono activity-id">{{ shortId(attempt.id) }}</span></div>
+              <div class="activity-meta"><span class="status-badge" [attr.data-tone]="statusTone(attempt.status)"><i></i>{{ attempt.status | titlecase }}</span><span>{{ fmtDate(attempt.startedAt) }}</span></div>
+            </div>
+            @if (attempt.failureMessage) { <p class="activity-error">{{ attempt.failureCode }} {{ attempt.failureMessage }}</p> }
+          } @empty { <p class="empty-note">No payment attempts recorded.</p> }
+        </section>
+
+        <section class="detail-section">
+          <h3><span class="section-icon">⇄</span> Ledger entries <span class="section-count">{{ info.ledgerEntries.length }}</span></h3>
+          @for (entry of info.ledgerEntries; track entry.id) {
+            <div class="activity-row">
+              <div><strong>{{ entry.entryType }}</strong><span>{{ entry.accountType || 'Account' }} · {{ entry.description || entry.accountId }}</span></div>
+              <div class="activity-meta"><strong>{{ money(entry.amount, entry.currency) }}</strong><span>{{ fmtDate(entry.postingDateUtc) }}</span></div>
+            </div>
+          } @empty { <p class="empty-note">No ledger entries recorded.</p> }
+        </section>
+
+        <section class="detail-section">
+          <h3><span class="section-icon">◷</span> Activity timeline <span class="section-count">{{ info.timeline.length }}</span></h3>
+          @for (event of info.timeline; track $index) {
+            <div class="timeline-row">
+              <span class="timeline-dot"></span>
+              <div><strong>{{ event.event | titlecase }}</strong><span>{{ event.detail || event.status || 'Transaction event' }}</span><time>{{ fmtDate(event.atUtc) }}</time></div>
+            </div>
+          } @empty { <p class="empty-note">No timeline events recorded.</p> }
+        </section>
+      }
+
+      <section class="detail-section">
+        <h3><span class="section-icon">↩</span> Refunds <span class="section-count">{{ refunds().length }}</span></h3>
+        @if (refundsLoading()) {
+          <div class="section-state"><span class="spinner"></span> Loading refunds…</div>
+        } @else if (refundsError()) {
+          <div class="section-error">{{ refundsError() }}</div>
+        } @else {
+          @for (refund of refunds(); track refund.id) {
+            <div class="activity-row">
+              <div><strong>{{ money(refund.requestedAmount, refund.currency) }}</strong><span>{{ refund.reason || 'Refund' }}</span></div>
+              <div class="activity-meta"><span class="status-badge" [attr.data-tone]="statusTone(refund.status)"><i></i>{{ refund.status | titlecase }}</span><span>{{ fmtDate(refund.createdAtUtc) }}</span></div>
+            </div>
+          } @empty { <p class="empty-note">No refunds recorded.</p> }
+        }
+      </section>
+    </div>
+  </aside>
+}

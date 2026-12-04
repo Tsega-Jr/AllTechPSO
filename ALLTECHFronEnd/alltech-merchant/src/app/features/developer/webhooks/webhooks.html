@@ -1,0 +1,1247 @@
+﻿<div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)">
+        <path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c0-2.21 1.79-4 4-4h1" />
+        <circle cx="18" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path d="m18 9-5.3 4.2" />
+      </svg>
+      Webhooks
+      <span class="webhook-env-tag" [ngClass]="isTestMode() ? 'webhook-env-test' : 'webhook-env-live'">
+        <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor"></span>
+        {{ isTestMode() ? 'Sandbox Environment' : 'Live Production' }}
+      </span>
+    </h1>
+    <p style="margin:4px 0 0;font-size:0.86rem;color:var(--xpay-text-soft)">
+      Configure real-time HTTP callbacks for payment and refund event notifications with cryptographically signed HMAC payloads.
+    </p>
+  </div>
+</div>
+
+<!-- Alert Notices -->
+@if (errorMessage()) {
+<div class="auth-notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px">
+  <div style="display:flex;align-items:center;gap:10px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" x2="12" y1="8" y2="12" />
+      <line x1="12" x2="12.01" y1="16" y2="16" />
+    </svg>
+    <span style="font-size:0.875rem;font-weight:500">{{ errorMessage() }}</span>
+  </div>
+  <button type="button" (click)="errorMessage.set(null)" style="background:none;border:none;color:#991b1b;cursor:pointer;font-size:1.1rem;padding:0 4px">✕</button>
+</div>
+}
+
+@if (successMessage()) {
+<div class="auth-success" style="margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534">
+  <div style="display:flex;align-items:center;gap:10px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+      <polyline points="22 4 12 14.01 9 11.01" />
+    </svg>
+    <span style="font-size:0.875rem;font-weight:500">{{ successMessage() }}</span>
+  </div>
+  <button type="button" (click)="successMessage.set(null)" style="background:none;border:none;color:#166534;cursor:pointer;font-size:1.1rem;padding:0 4px">✕</button>
+</div>
+}
+
+<!-- Newly Created / Rotated Signing Secret Reveal Banner (Show-Once Policy) -->
+@if (createdSecret()) {
+<div class="panel" style="background:linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 100%);border:1.5px solid #86efac;margin-bottom:24px;padding:20px;border-radius:12px;box-shadow:0 4px 12px rgba(22, 101, 52, 0.08)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;color:#16a34a">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      </div>
+      <div>
+        <strong style="color:#166534;font-size:1rem;display:block">Webhook Signing Secret (Copy Now · Show-Once Policy)</strong>
+        <span style="font-size:0.75rem;color:#15803d;font-weight:600">Per strict security protocol, this signing secret will NEVER be displayed in plaintext again.</span>
+      </div>
+    </div>
+    <button class="btn btn-sm" type="button" (click)="dismissSecret()" style="background:#ffffff">Dismiss</button>
+  </div>
+  <p style="font-size:0.84rem;color:#14532d;margin:8px 0 14px;line-height:1.45">
+    Use this cryptographic secret on your backend server to verify the authenticity of incoming <code style="font-weight:700;background:#dcfce7;padding:2px 6px;border-radius:4px">X-Xpay-Signature</code> headers and reject spoofed payloads.
+  </p>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div class="secret-box" style="flex:1;min-width:280px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+        <path d="m21 2-2 2m-6 6 2-2m-8 8L3 22l4-1 10-10-3-3Z" />
+      </svg>
+      <span>{{ createdSecret() }}</span>
+    </div>
+    <button class="btn btn-gold" type="button" (click)="copy(createdSecret()!, 'created-secret')" style="padding:10px 18px">
+      @if (isCopied('created-secret')) {
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      Copied!
+      } @else {
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      </svg>
+      Copy Secret
+      }
+    </button>
+  </div>
+</div>
+}
+
+<!-- Test Ping Result Banner -->
+@if (pingResult()) {
+<div class="panel" [style.background]="pingResult()!.success ? '#f0fdf4' : '#fff1f2'"
+  [style.border]="pingResult()!.success ? '1.5px solid #86efac' : '1.5px solid #fecdd3'"
+  style="margin-bottom:24px;padding:16px 20px;border-radius:12px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+    <div style="display:flex;align-items:center;gap:10px">
+      @if (pingResult()!.success) {
+      <div style="width:30px;height:30px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;color:#16a34a">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </div>
+      <div>
+        <strong style="color:#166534;font-size:0.95rem">Webhook Test Ping Succeeded</strong>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
+          <span style="font-size:0.8rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#dcfce7;color:#15803d">
+            HTTP {{ pingResult()!.statusCode ?? 200 }} OK
+          </span>
+          <span style="font-size:0.8rem;font-weight:600;color:#15803d">
+            ⚡ {{ pingResult()!.elapsedMilliseconds }}ms latency
+          </span>
+        </div>
+      </div>
+      } @else {
+      <div style="width:30px;height:30px;border-radius:50%;background:#ffe4e6;display:flex;align-items:center;justify-content:center;color:#e11d48">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" />
+        </svg>
+      </div>
+      <div>
+        <strong style="color:#9f1239;font-size:0.95rem">Webhook Test Ping Failed</strong>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
+          @if (pingResult()!.statusCode) {
+          <span style="font-size:0.8rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#ffe4e6;color:#be123c">
+            HTTP {{ pingResult()!.statusCode }}
+          </span>
+          }
+          <span style="font-size:0.8rem;font-weight:600;color:#9f1239">
+            ⏱ {{ pingResult()!.elapsedMilliseconds }}ms elapsed
+          </span>
+        </div>
+      </div>
+      }
+    </div>
+    <button class="btn btn-sm" type="button" (click)="dismissPing()" style="background:#ffffff">Dismiss</button>
+  </div>
+  <div style="font-size:0.84rem;color:#334155;line-height:1.45;margin-left:40px">
+    {{ pingResult()!.message }}
+  </div>
+</div>
+}
+
+<div [class.grid-2]="canManageWebhooks()" [class.grid-single]="!canManageWebhooks()">
+  <!-- Register New Endpoint Panel -->
+  @if (canManageWebhooks()) {
+  <article class="panel">
+    <header class="panel-head">
+      <h3>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          style="color:var(--xpay-dark-blue)">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+        Register {{ isTestMode() ? 'Sandbox' : 'Live' }} Endpoint
+      </h3>
+      <span class="panel-note">HMAC-SHA256 Protected</span>
+    </header>
+
+    <form (ngSubmit)="addEndpoint()">
+      <!-- HTTPS Destination URL Input -->
+      <label class="field">
+        <span>HTTPS Destination URL <strong style="color:#d9534f">*</strong></span>
+        <div style="position:relative">
+          <input type="url" name="endpointUrl" [(ngModel)]="endpointUrl" required
+            placeholder="https://api.yourdomain.et/api/webhooks/xpay" style="padding-left:36px" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"
+            style="position:absolute;left:12px;top:50%;transform:translateY(-50%)">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap">
+          <span style="font-size:0.75rem;color:var(--xpay-text-soft)">
+            Must be a secure public backend URL. Private IPs and cloud metadata are strictly blocked.
+          </span>
+          @if (isTestMode()) {
+          <button type="button" class="btn btn-outline btn-sm" style="font-size:0.8rem;padding:3px 8px;border-radius:6px;color:var(--xpay-dark-blue)"
+            (click)="useLocalTestReceiver()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+            Use Local Echo Receiver
+          </button>
+          }
+        </div>
+      </label>
+
+      <!-- Description / Label Input -->
+      <label class="field">
+        <span>Description / Purpose</span>
+        <input type="text" name="description" [(ngModel)]="description"
+          placeholder="e.g. Primary Accounting & ERP Notification Receiver" />
+      </label>
+
+      <!-- Subscribed Event Types Section (Polished UI) -->
+      <div class="field" style="margin-bottom:20px">
+        <div class="event-selection-box">
+          <div class="event-selection-topbar">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:0.84rem;font-weight:700;color:var(--xpay-navy)">Subscribed Event Types</span>
+              <span class="event-counter-badge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                {{ selectedEventCount() }} of {{ availableEvents.length }} selected
+              </span>
+            </div>
+
+            <!-- Quick Action Filter Buttons -->
+            <div class="event-filter-actions">
+              <button type="button" class="quick-filter-btn" (click)="selectAllEvents()" title="Select all available events">
+                Select All
+              </button>
+              <button type="button" class="quick-filter-btn" (click)="selectCategoryEvents('Payment')" title="Select payment events only">
+                Payments
+              </button>
+              <button type="button" class="quick-filter-btn" (click)="selectCategoryEvents('Refund')" title="Select refund events only">
+                Refunds
+              </button>
+              <button type="button" class="quick-filter-btn" (click)="selectCategoryEvents('Settlement')" title="Select settlement events only">
+                Settlements
+              </button>
+              <button type="button" class="quick-filter-btn clear" (click)="clearAllEvents()" title="Clear all selections">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Event Selection Cards Grid -->
+          <div class="events-grid">
+            @for (evt of availableEvents; track evt.id) {
+            <div class="event-card" [class.selected]="isEventSelected(evt.id)" (click)="toggleEvent(evt.id)"
+              role="checkbox" [attr.aria-checked]="isEventSelected(evt.id)" tabindex="0" (keydown.space)="$event.preventDefault(); toggleEvent(evt.id)">
+              <div class="event-checkbox-circle">
+                @if (isEventSelected(evt.id)) {
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                }
+              </div>
+              <div class="event-content">
+                <div class="event-headline">
+                  <span class="event-title">{{ evt.label }}</span>
+                  <div style="display:flex;align-items:center;gap:5px">
+                    <span class="event-cat-tag" [ngClass]="evt.category === 'Payment' ? 'event-cat-payment' : (evt.category === 'Refund' ? 'event-cat-refund' : 'event-cat-settlement')">
+                      {{ evt.category }}
+                    </span>
+                    <button type="button" class="sample-btn" (click)="$event.stopPropagation(); viewSamplePayload(evt)" title="View JSON payload sample">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="16 18 22 12 16 6" />
+                        <polyline points="8 6 2 12 8 18" />
+                      </svg>
+                      Sample
+                    </button>
+                  </div>
+                </div>
+                <span class="event-code-label">{{ evt.code }}</span>
+                <div class="event-desc">{{ evt.desc }}</div>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button class="btn btn-gold" type="submit" [disabled]="isCreating()" style="width:100%;padding:11px;font-size:0.92rem">
+        @if (isCreating()) {
+        <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
+          <path d="M12 2a10 10 0 0 1 10 10" />
+        </svg>
+        Registering Endpoint...
+        } @else {
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+        Register Webhook Endpoint
+        }
+      </button>
+    </form>
+  </article>
+  }
+
+  <!-- Endpoints List Panel -->
+  <article class="panel">
+    <header class="panel-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            style="color:var(--xpay-dark-blue)">
+            <line x1="8" x2="21" y1="6" y2="6" />
+            <line x1="8" x2="21" y1="12" y2="12" />
+            <line x1="8" x2="21" y1="18" y2="18" />
+            <line x1="3" x2="3.01" y1="6" y2="6" />
+            <line x1="3" x2="3.01" y1="12" y2="12" />
+            <line x1="3" x2="3.01" y1="18" y2="18" />
+          </svg>
+          {{ isTestMode() ? 'Sandbox Endpoints' : 'Live Endpoints' }}
+        </h3>
+        <span class="status-pill" [attr.data-status]="endpoints().length > 0 ? 'ACTIVE' : 'NOT_SUBMITTED'" style="font-size:0.8rem">
+          {{ endpoints().length }} Configured
+        </span>
+      </div>
+      <a class="link" routerLink="/developer/api-logs" title="View historical delivery attempts and HTTP status logs">
+        Delivery Logs
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </a>
+    </header>
+
+    @if (isLoading()) {
+    <div style="padding:48px 20px;text-align:center;color:var(--xpay-text-soft)">
+      <svg class="spin" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--xpay-bright-blue)" stroke-width="2.5" style="margin-bottom:10px">
+        <circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
+        <path d="M12 2a10 10 0 0 1 10 10" />
+      </svg>
+      <div style="font-weight:600">Loading registered endpoints...</div>
+    </div>
+    } @else if (endpoints().length === 0) {
+    <div
+      style="padding:40px 24px;text-align:center;color:var(--xpay-text-soft);border:1.5px dashed var(--xpay-border);border-radius:var(--radius-lg);background:#fafcfe">
+      <div style="width:48px;height:48px;margin:0 auto 12px;border-radius:50%;background:#eaf1f7;display:flex;align-items:center;justify-content:center;color:var(--xpay-dark-blue)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c0-2.21 1.79-4 4-4h1" />
+          <circle cx="18" cy="6" r="3" />
+          <circle cx="6" cy="18" r="3" />
+          <path d="m18 9-5.3 4.2" />
+        </svg>
+      </div>
+      <p style="margin:0 0 6px;font-weight:700;font-size:1.02rem;color:var(--xpay-navy)">No Webhook Endpoints Configured</p>
+      <p style="font-size:0.85rem;max-width:340px;margin:0 auto 16px;line-height:1.4">
+        Register an HTTPS endpoint using the form on the left to start receiving signed real-time transaction updates.
+      </p>
+    </div>
+    } @else {
+    <div style="display:flex;flex-direction:column;gap:14px">
+      @for (e of endpoints(); track e.id) {
+      <div class="endpoint-card" [class.active]="e.status === 'ACTIVE'" [class.inactive]="e.status !== 'ACTIVE'"
+        [style.opacity]="e.status === 'ACTIVE' ? '1' : '0.82'">
+        
+        <!-- Top Row: URL & Status -->
+        <div class="endpoint-topbar">
+          <div class="endpoint-url-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--xpay-bright-blue)" stroke-width="2.2" style="flex-shrink:0">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span class="endpoint-url">{{ e.url }}</span>
+            <button type="button" class="copy-icon-btn" (click)="copy(e.url, 'url-' + e.id)" title="Copy URL">
+              @if (isCopied('url-' + e.id)) {
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              } @else {
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+              </svg>
+              }
+            </button>
+          </div>
+          <span class="status-pill" [attr.data-status]="e.status">{{ e.status }}</span>
+        </div>
+
+        <!-- Description (if provided) -->
+        @if (e.description) {
+        <div style="font-size:0.8125rem;color:var(--xpay-text-soft);margin-bottom:10px;display:flex;align-items:center;gap:6px">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span>{{ e.description }}</span>
+        </div>
+        }
+
+        <!-- Subscribed Event Badges -->
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          @for (evt of e.eventTypes; track evt) {
+          <span class="event-badge" [ngClass]="getEventCategory(evt) === 'Payment' ? 'event-badge-payment' : (getEventCategory(evt) === 'Refund' ? 'event-badge-refund' : 'event-badge-other')">
+            {{ evt }}
+          </span>
+          }
+        </div>
+
+        <!-- Masked Secret Row -->
+        <div class="endpoint-secret-row">
+          <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:200px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span style="font-weight:600">Secret:</span>
+            <span class="mono" style="background:#ffffff;padding:2px 7px;border-radius:4px;border:1px solid #cbd5e1;font-size:0.75rem;color:#0f172a">
+              {{ e.signingSecretMasked }}
+            </span>
+          </div>
+          <span style="font-size:0.8rem;color:#64748b;font-weight:600">
+            Created {{ e.createdAtUtc | date:'shortDate' }}
+          </span>
+        </div>
+
+        <!-- Action Toolbar -->
+        @if (canManageWebhooks()) {
+        <div class="endpoint-actions-bar">
+          <!-- Test Ping -->
+          <button class="btn btn-sm" type="button" [disabled]="isTestingPing() === e.id || e.status !== 'ACTIVE'" (click)="sendTestPing(e.id)"
+            title="Sends a signed test payload to verify endpoint connectivity">
+            @if (isTestingPing() === e.id) {
+            <svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
+              <path d="M12 2a10 10 0 0 1 10 10" />
+            </svg>
+            Pinging...
+            } @else {
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            Test Ping
+            }
+          </button>
+
+          <!-- Edit Endpoint -->
+          <button class="btn btn-sm" type="button" (click)="openEditModal(e)" title="Edit URL, description, or subscribed events">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+            Edit
+          </button>
+
+          <!-- Pause / Resume Toggle -->
+          <button class="btn btn-sm" type="button" [disabled]="isToggling() === e.id" (click)="toggleStatus(e)"
+            [title]="e.status === 'ACTIVE' ? 'Pause deliveries to this endpoint' : 'Resume deliveries'">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              @if (e.status === 'ACTIVE') {
+              <rect x="6" y="4" width="4" height="16" />
+              <rect x="14" y="4" width="4" height="16" />
+              } @else {
+              <polygon points="5 3 19 12 5 21 5 3" />
+              }
+            </svg>
+            {{ isToggling() === e.id ? 'Updating...' : (e.status === 'ACTIVE' ? 'Pause' : 'Resume') }}
+          </button>
+
+          <!-- Rotate Secret -->
+          <button class="btn btn-sm" type="button" (click)="rotateSecret(e.id)"
+            title="Generate a fresh HMAC signing secret and invalidate previous credentials">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            Rotate
+          </button>
+
+          <!-- Revoke Secret -->
+          <button class="btn btn-sm btn-outline" style="color:#b91c1c;border-color:#fca5a5" type="button"
+            [disabled]="isRevoking() === e.id || e.signingSecretMasked === 'REVOKED'" (click)="revokeSecret(e)"
+            title="Permanently invalidate credentials and deactivate deliveries">
+            Revoke
+          </button>
+
+          <!-- Delete -->
+          <button class="btn btn-sm btn-danger" type="button" (click)="deleteEndpoint(e.id)"
+            title="Delete this webhook endpoint permanently">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+          </button>
+        </div>
+        }
+      </div>
+      }
+    </div>
+    }
+  </article>
+</div>
+
+<!-- ==========================================================================
+     Delivery History (Outbound Webhooks Grid)
+     Satisfies DEV-02-T04: Delivery History
+     ========================================================================== -->
+<div class="deliveries-card">
+  <!-- Card Header -->
+  <div class="deliveries-header">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="width:42px;height:42px;border-radius:10px;background:rgba(11, 79, 138, 0.08);border:1px solid rgba(11, 79, 138, 0.18);display:flex;align-items:center;justify-content:center;color:var(--xpay-dark-blue)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <h2 style="margin:0;font-size:1.15rem;font-weight:700;color:var(--xpay-navy)">Outbound Delivery History</h2>
+          <span style="background:#e0f2fe;color:#0369a1;padding:3px 10px;border-radius:9999px;font-size:0.8rem;font-weight:700;display:inline-flex;align-items:center;gap:5px">
+            <span style="width:6px;height:6px;border-radius:50%;background:#0284c7"></span>
+            {{ filteredDeliveries().length }} Events
+          </span>
+        </div>
+        <p style="margin:3px 0 0;font-size:0.82rem;color:var(--xpay-text-soft)">
+          Real-time delivery audit logs, cryptographic signatures, HTTP responses, and latency metrics across all endpoints.
+        </p>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px">
+      <button type="button" class="btn btn-sm btn-outline" (click)="loadDeliveries()" [disabled]="isLoadingDeliveries()" style="display:flex;align-items:center;gap:6px;padding:6px 14px">
+        <svg [class.spin]="isLoadingDeliveries()" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+        </svg>
+        {{ isLoadingDeliveries() ? 'Refreshing...' : 'Refresh Logs' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Metrics Strip -->
+  <div class="deliveries-kpi-grid">
+    <!-- Total Dispatched -->
+    <div class="kpi-tile">
+      <div class="kpi-tile-top">
+        <span class="kpi-label">Total Dispatched</span>
+        <div class="kpi-icon" style="background:#e0f2fe;color:#0369a1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-value">{{ deliveryStats().total }}</div>
+      <div class="kpi-subtext">Events dispatched</div>
+    </div>
+
+    <!-- Success Rate -->
+    <div class="kpi-tile">
+      <div class="kpi-tile-top">
+        <span class="kpi-label">Success Rate</span>
+        <div class="kpi-icon" style="background:#dcfce7;color:#15803d">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-value" [style.color]="deliveryStats().successRate >= 90 ? '#15803d' : '#b45309'">
+        {{ deliveryStats().successRate }}%
+      </div>
+      <div class="kpi-subtext">
+        <strong style="color:#15803d">{{ deliveryStats().succeeded }}</strong> delivered cleanly
+      </div>
+    </div>
+
+    <!-- Failed / Retried -->
+    <div class="kpi-tile">
+      <div class="kpi-tile-top">
+        <span class="kpi-label">Failed / Retried</span>
+        <div class="kpi-icon" [style.background]="deliveryStats().failed > 0 ? '#fee2e2' : '#f1f5f9'" [style.color]="deliveryStats().failed > 0 ? '#dc2626' : '#64748b'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-value" [style.color]="deliveryStats().failed > 0 ? '#dc2626' : '#64748b'">
+        {{ deliveryStats().failed }}
+      </div>
+      <div class="kpi-subtext">
+        {{ deliveryStats().failed > 0 ? 'Requires attention / retry' : 'Zero delivery failures' }}
+      </div>
+    </div>
+
+    <!-- Avg Latency -->
+    <div class="kpi-tile">
+      <div class="kpi-tile-top">
+        <span class="kpi-label">Avg Response Time</span>
+        <div class="kpi-icon" style="background:#fef3c7;color:#b45309">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+        </div>
+      </div>
+      <div class="kpi-value">{{ formatDuration(deliveryStats().avgLatency) }}</div>
+      <div class="kpi-subtext">Roundtrip endpoint duration</div>
+    </div>
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="deliveries-filters">
+    <!-- Search Query Input -->
+    <div class="deliveries-search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" style="position:absolute;left:10px;top:50%;transform:translateY(-50%)">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" x2="16.65" y1="21" y2="16.65" />
+      </svg>
+      <input type="text" class="deliveries-search-input" placeholder="Search event (e.g. payment.succeeded), URL, or ID..."
+        [ngModel]="deliverySearchQuery()" (ngModelChange)="deliverySearchQuery.set($event)" />
+      @if (deliverySearchQuery().trim().length > 0) {
+      <button type="button" (click)="deliverySearchQuery.set('')" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94a3b8;cursor:pointer;font-size:0.9rem">✕</button>
+      }
+    </div>
+
+    <div class="filter-group">
+      <!-- Endpoint Filter -->
+      <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;color:#64748b">
+        <span>Endpoint:</span>
+        <select class="filter-select" [ngModel]="deliveryEndpointFilter()" (ngModelChange)="deliveryEndpointFilter.set($event); loadDeliveries()">
+          <option value="ALL">All Endpoints ({{ endpoints().length }})</option>
+          @for (ep of endpoints(); track ep.id) {
+          <option [value]="ep.id">{{ ep.url }}</option>
+          }
+        </select>
+      </label>
+
+      <!-- Status Filter -->
+      <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;color:#64748b">
+        <span>Status:</span>
+        <select class="filter-select" [ngModel]="deliveryStatusFilter()" (ngModelChange)="deliveryStatusFilter.set($event); loadDeliveries()">
+          <option value="ALL">All Statuses</option>
+          <option value="Succeeded">Succeeded (2xx)</option>
+          <option value="Failed">Failed (4xx/5xx)</option>
+          <option value="Queued">Queued / Retrying</option>
+        </select>
+      </label>
+
+      <!-- Quick Time Filter -->
+      <div class="filter-pills-bar">
+        <button type="button" class="filter-pill-btn" [class.active]="deliveryTimeFilter() === 'ALL'" (click)="deliveryTimeFilter.set('ALL')">All Time</button>
+        <button type="button" class="filter-pill-btn" [class.active]="deliveryTimeFilter() === 'TODAY'" (click)="deliveryTimeFilter.set('TODAY')">Today</button>
+        <button type="button" class="filter-pill-btn" [class.active]="deliveryTimeFilter() === 'WEEK'" (click)="deliveryTimeFilter.set('WEEK')">Last 7 Days</button>
+      </div>
+
+      <!-- Clear Filters Reset Button -->
+      @if (hasActiveDeliveryFilters()) {
+      <button type="button" class="btn btn-sm btn-outline" (click)="clearDeliveryFilters()" style="padding:4px 10px;font-size:0.8rem;color:#b91c1c;border-color:#fca5a5">
+        Clear Filters
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Deliveries Table / Empty State -->
+  @if (isLoadingDeliveries() && filteredDeliveries().length === 0) {
+  <div style="padding:56px 24px;text-align:center;color:#64748b">
+    <svg class="spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin:0 auto 14px;display:block;color:var(--xpay-gold)">
+      <circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
+      <path d="M12 2a10 10 0 0 1 10 10" />
+    </svg>
+    <div style="font-size:0.92rem;font-weight:600;color:var(--xpay-navy)">Fetching Outbound Delivery Records...</div>
+    <div style="font-size:0.8rem;color:#64748b;margin-top:4px">Connecting to event subscription dispatcher</div>
+  </div>
+  } @else if (filteredDeliveries().length === 0) {
+  <div style="padding:56px 24px;text-align:center;color:#64748b">
+    <div style="width:54px;height:54px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#94a3b8">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+        <polyline points="10 9 9 9 8 9" />
+      </svg>
+    </div>
+    <h4 style="margin:0 0 6px;color:#1e293b;font-size:1.05rem;font-weight:700">No Webhook Deliveries Found</h4>
+    <p style="margin:0;font-size:0.84rem;color:#64748b;max-width:460px;margin:0 auto;line-height:1.5">
+      @if (hasActiveDeliveryFilters()) {
+      No records match your active search or filters. Click <strong>Clear Filters</strong> to view all deliveries.
+      } @else {
+      Outbound webhook events will automatically appear here once triggered by customer payments, refunds, settlements, or test pings.
+      }
+    </p>
+  </div>
+  } @else {
+  <div class="deliveries-table-container">
+    <table class="deliveries-table">
+      <thead>
+        <tr>
+          <th>Event Type</th>
+          <th>Destination Endpoint</th>
+          <th>HTTP Response & Status</th>
+          <th>Roundtrip Latency</th>
+          <th>Delivered At (UTC)</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (del of filteredDeliveries(); track del.id) {
+        <tr class="delivery-row" (click)="viewDeliveryDetail(del)" title="Click to view full payload and response detail">
+          <!-- Event Code Badge -->
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="event-badge" [ngClass]="getEventCategoryClass(del.eventType)">
+                {{ del.eventType }}
+              </span>
+              @if (del.attemptCount > 1) {
+              <span style="font-size:0.8rem;background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:2px 6px;border-radius:4px;font-weight:700" title="{{ del.attemptCount }} delivery attempts made">
+                #{{ del.attemptCount }}
+              </span>
+              }
+            </div>
+          </td>
+
+          <!-- Endpoint URL -->
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;max-width:320px">
+              <span style="font-family:var(--font-mono, monospace);font-size:0.8rem;font-weight:600;color:#082054;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" [title]="del.endpointUrl">
+                {{ del.endpointUrl }}
+              </span>
+              <button type="button" class="copy-icon-btn" (click)="$event.stopPropagation(); copy(del.endpointUrl, 'url-' + del.id)" title="Copy destination URL">
+                @if (isCopied('url-' + del.id)) {
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+                } @else {
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+                }
+              </button>
+            </div>
+          </td>
+
+          <!-- Status Code & Status Pill -->
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="http-code-badge" [ngClass]="getHttpStatusCodeClass(del.lastStatusCode)">
+                {{ getHttpStatusLabel(del.lastStatusCode) }}
+              </span>
+              <span [ngClass]="getDeliveryStatusClass(del.status)">
+                @if (del.status === 'Succeeded') {
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>
+                } @else if (del.status === 'Failed') {
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                }
+                {{ del.status }}
+              </span>
+            </div>
+          </td>
+
+          <!-- Duration -->
+          <td>
+            <span class="duration-pill" [ngClass]="getDurationCategoryClass(del.lastDurationMs)">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              {{ formatDuration(del.lastDurationMs) }}
+            </span>
+          </td>
+
+          <!-- Timestamp -->
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;color:#475569;font-size:0.78rem">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                <line x1="16" x2="16" y1="2" y2="6" />
+                <line x1="8" x2="8" y1="2" y2="6" />
+                <line x1="3" x2="21" y1="10" y2="10" />
+              </svg>
+              <span>{{ formatDate(del.createdAtUtc) }}</span>
+            </div>
+          </td>
+
+          <!-- Actions -->
+          <td style="text-align:right" (click)="$event.stopPropagation()">
+            <div style="display:inline-flex;align-items:center;gap:6px">
+              <button type="button" class="btn btn-sm btn-outline" (click)="viewDeliveryDetail(del)" title="Inspect payload and server response" style="padding:4px 10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:4px">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                Inspect
+              </button>
+              <button type="button" class="btn btn-sm btn-outline" (click)="retryDelivery(del.id, $event)" [disabled]="isRetryingDelivery() === del.id" title="Redeliver webhook event" style="padding:4px 10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:4px">
+                @if (isRetryingDelivery() === del.id) {
+                <svg class="spin" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25" /><path d="M12 2a10 10 0 0 1 10 10" /></svg>
+                } @else {
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
+                }
+                Retry
+              </button>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+</div>
+
+<!-- Interactive Delivery Details Slide-Over / Modal -->
+@if (selectedDelivery()) {
+<div class="modal-overlay" (click)="closeDeliveryDetail()" style="z-index:1150">
+  <div class="modal-card modal-card-lg" (click)="$event.stopPropagation()">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--xpay-border);background:#ffffff">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:38px;height:38px;border-radius:10px;background:#e0f2fe;display:flex;align-items:center;justify-content:center;color:#0369a1">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <h3 style="margin:0;font-size:1.1rem;color:var(--xpay-navy);font-weight:700">Webhook Delivery Inspection</h3>
+            <span class="event-badge" [ngClass]="getEventCategoryClass(selectedDelivery()!.eventType)">
+              {{ selectedDelivery()!.eventType }}
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span style="font-family:var(--font-mono, monospace);font-size:0.75rem;color:#64748b">
+              ID: {{ selectedDelivery()!.id }}
+            </span>
+            <button type="button" class="copy-icon-btn" (click)="copy(selectedDelivery()!.id, 'delivery-id')" title="Copy Delivery ID">
+              @if (isCopied('delivery-id')) {
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+              } @else {
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+      <button type="button" (click)="closeDeliveryDetail()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;color:#64748b;padding:0 4px">✕</button>
+    </div>
+
+    <!-- Body -->
+    <div style="padding:22px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;max-height:75vh">
+      <!-- Status Strip -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:12px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:14px">
+        <div>
+          <span style="font-size:0.8rem;text-transform:uppercase;color:#64748b;font-weight:700;display:block">Delivery Status</span>
+          <span [ngClass]="getDeliveryStatusClass(selectedDelivery()!.status)" style="margin-top:4px">
+            {{ selectedDelivery()!.status }}
+          </span>
+        </div>
+        <div>
+          <span style="font-size:0.8rem;text-transform:uppercase;color:#64748b;font-weight:700;display:block">HTTP Status</span>
+          <span class="http-code-badge" [ngClass]="getHttpStatusCodeClass(selectedDelivery()!.lastStatusCode)" style="margin-top:4px">
+            {{ getHttpStatusLabel(selectedDelivery()!.lastStatusCode) }}
+          </span>
+        </div>
+        <div>
+          <span style="font-size:0.8rem;text-transform:uppercase;color:#64748b;font-weight:700;display:block">Roundtrip Latency</span>
+          <span class="duration-pill" [ngClass]="getDurationCategoryClass(selectedDelivery()!.lastDurationMs)" style="margin-top:4px">
+            {{ formatDuration(selectedDelivery()!.lastDurationMs) }}
+          </span>
+        </div>
+        <div>
+          <span style="font-size:0.8rem;text-transform:uppercase;color:#64748b;font-weight:700;display:block">Attempts</span>
+          <span style="font-weight:700;font-size:0.88rem;color:#1e293b;margin-top:4px;display:block">
+            {{ selectedDelivery()!.attemptCount }} attempt(s)
+          </span>
+        </div>
+      </div>
+
+      <!-- Endpoint URL Card -->
+      <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:12px 16px">
+        <span style="font-size:0.8rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:6px">
+          Destination Endpoint URL
+        </span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-family:var(--font-mono, monospace);font-size:0.86rem;color:#082054;font-weight:700;word-break:break-all">
+            {{ selectedDelivery()!.endpointUrl }}
+          </span>
+          <button type="button" class="btn btn-sm" (click)="copy(selectedDelivery()!.endpointUrl, 'detail-url')" style="background:#ffffff;border:1px solid #cbd5e1;padding:3px 12px;font-size:0.8rem">
+            @if (isCopied('detail-url')) { Copied! } @else { Copy }
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs: Payload vs Response -->
+      <div class="delivery-modal-tabs">
+        <button type="button" class="delivery-modal-tab-btn" [class.active]="deliveryDetailTab() === 'payload'" (click)="deliveryDetailTab.set('payload')">
+          Request Payload (JSON)
+        </button>
+        <button type="button" class="delivery-modal-tab-btn" [class.active]="deliveryDetailTab() === 'response'" (click)="deliveryDetailTab.set('response')">
+          Server Response
+        </button>
+      </div>
+
+      <!-- Tab 1: Request Payload (Masked / Redacted) -->
+      @if (deliveryDetailTab() === 'payload') {
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#0b1329;color:#94a3b8;padding:8px 14px;border-top-left-radius:8px;border-top-right-radius:8px;font-size:0.75rem">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-family:var(--font-mono, monospace);color:#e2e8f0;font-weight:600">Dispatched Payload (Secrets Masked)</span>
+            <span style="font-size:0.8rem;background:#1e293b;color:#38bdf8;padding:1px 6px;border-radius:4px">HMAC-SHA256 Signed</span>
+          </div>
+          <button type="button" class="btn btn-sm" (click)="copy(selectedDelivery()!.payloadMasked || '{}', 'payload-modal')"
+            style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:3px 10px;font-size:0.8rem">
+            @if (isCopied('payload-modal')) {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg>
+            Copied!
+            } @else {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+            Copy Payload
+            }
+          </button>
+        </div>
+        <pre style="margin:0;padding:16px;background:#0f172a;color:#38bdf8;border-bottom-left-radius:8px;border-bottom-right-radius:8px;font-family:var(--font-mono, monospace);font-size:0.8rem;overflow-x:auto;max-height:280px;line-height:1.55;user-select:all">{{ selectedDelivery()!.payloadMasked || '{}' }}</pre>
+      </div>
+      }
+
+      <!-- Tab 2: Server Response Snippet -->
+      @if (deliveryDetailTab() === 'response') {
+      <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:14px 16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <span style="font-size:0.8rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em">
+            Server Response Body Summary
+          </span>
+          <span class="http-code-badge" [ngClass]="getHttpStatusCodeClass(selectedDelivery()!.lastStatusCode)">
+            {{ getHttpStatusLabel(selectedDelivery()!.lastStatusCode) }}
+          </span>
+        </div>
+        <div style="font-family:var(--font-mono, monospace);font-size:0.82rem;color:#334155;background:#ffffff;padding:12px 14px;border-radius:8px;border:1px solid #cbd5e1;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow-y:auto;line-height:1.5">
+          {{ selectedDelivery()!.responseSummary || 'No response body recorded from destination server.' }}
+        </div>
+      </div>
+      }
+
+      <!-- Attempts History Timeline (if available) -->
+      @if (selectedDelivery()!.attempts && selectedDelivery()!.attempts!.length > 0) {
+      <div>
+        <span style="font-size:0.8rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:8px">
+          Attempt History ({{ selectedDelivery()!.attempts!.length }})
+        </span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          @for (att of selectedDelivery()!.attempts!; track att.id) {
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;font-size:0.78rem">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-weight:700;color:#334155">Attempt #{{ att.attemptNumber }}</span>
+              <span class="http-code-badge" [ngClass]="getHttpStatusCodeClass(att.responseStatusCode)">
+                {{ getHttpStatusLabel(att.responseStatusCode) }}
+              </span>
+              <span style="color:#64748b;font-size:0.8rem">{{ formatDate(att.attemptedAtUtc) }}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="duration-pill" [ngClass]="getDurationCategoryClass(att.durationMs)">{{ formatDuration(att.durationMs) }}</span>
+              <span [ngClass]="att.isSuccess ? 'delivery-status-succeeded' : 'delivery-status-failed'">
+                {{ att.isSuccess ? 'Delivered' : 'Failed' }}
+              </span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+      }
+    </div>
+
+    <!-- Footer -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 24px;border-top:1px solid var(--xpay-border);background:#fafcff">
+      <button type="button" class="btn btn-outline" (click)="closeDeliveryDetail()">Close</button>
+      <button type="button" class="btn btn-gold" (click)="retryDelivery(selectedDelivery()!.id)" [disabled]="isRetryingDelivery() === selectedDelivery()!.id" style="display:flex;align-items:center;gap:6px">
+        @if (isRetryingDelivery() === selectedDelivery()!.id) {
+        <svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25" /><path d="M12 2a10 10 0 0 1 10 10" /></svg>
+        Redelivering...
+        } @else {
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
+        Redeliver Now
+        }
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Edit Endpoint Modal -->
+@if (isEditing()) {
+<div class="modal-overlay" (click)="closeEditModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--xpay-border)">
+      <h3 style="margin:0;font-size:1.1rem;color:var(--xpay-navy);display:flex;align-items:center;gap:10px">
+        <div style="width:30px;height:30px;border-radius:8px;background:#e0f2fe;display:flex;align-items:center;justify-content:center;color:var(--xpay-dark-blue)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+        </div>
+        Edit Webhook Endpoint
+      </h3>
+      <button type="button" (click)="closeEditModal()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;color:#64748b;padding:0 4px">✕</button>
+    </div>
+
+    <!-- Modal Form -->
+    <form (ngSubmit)="saveEdit()" style="padding:22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto">
+      @if (editModalError()) {
+      <div class="auth-notice" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 14px;border-radius:8px;font-size:0.84rem;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>{{ editModalError() }}</span>
+        </div>
+        <button type="button" (click)="editModalError.set(null)" style="background:none;border:none;color:#991b1b;cursor:pointer;font-size:1.1rem;padding:0 4px">✕</button>
+      </div>
+      }
+
+      <label class="field" style="margin:0">
+        <span>HTTPS Destination URL <strong style="color:#d9534f">*</strong></span>
+        <input type="url" name="editUrl" [(ngModel)]="editUrl" required placeholder="https://api.yourdomain.et/webhooks" />
+      </label>
+
+      <label class="field" style="margin:0">
+        <span>Description / Label</span>
+        <input type="text" name="editDescription" [(ngModel)]="editDescription" placeholder="e.g. Primary Accounting Listener" />
+      </label>
+
+      <!-- Subscribed Event Types in Modal (Matching Polished Design) -->
+      <div class="field" style="margin:0">
+        <div class="event-selection-box">
+          <div class="event-selection-topbar">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:0.84rem;font-weight:700;color:var(--xpay-navy)">Subscribed Event Types</span>
+              <span class="event-counter-badge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                {{ editSelectedEventCount() }} of {{ availableEvents.length }} selected
+              </span>
+            </div>
+
+            <!-- Quick Filter Actions -->
+            <div class="event-filter-actions">
+              <button type="button" class="quick-filter-btn" (click)="selectEditAllEvents()">All</button>
+              <button type="button" class="quick-filter-btn" (click)="selectEditCategoryEvents('Payment')">Payments</button>
+              <button type="button" class="quick-filter-btn" (click)="selectEditCategoryEvents('Refund')">Refunds</button>
+              <button type="button" class="quick-filter-btn" (click)="selectEditCategoryEvents('Settlement')">Settlements</button>
+              <button type="button" class="quick-filter-btn clear" (click)="clearEditAllEvents()">Clear</button>
+            </div>
+          </div>
+
+          <div class="events-grid">
+            @for (evt of availableEvents; track evt.id) {
+            <div class="event-card" [class.selected]="isEditEventSelected(evt.id)" (click)="toggleEditEvent(evt.id)"
+              role="checkbox" [attr.aria-checked]="isEditEventSelected(evt.id)" tabindex="0" (keydown.space)="$event.preventDefault(); toggleEditEvent(evt.id)">
+              <div class="event-checkbox-circle">
+                @if (isEditEventSelected(evt.id)) {
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                }
+              </div>
+              <div class="event-content">
+                <div class="event-headline">
+                  <span class="event-title">{{ evt.label }}</span>
+                  <div style="display:flex;align-items:center;gap:5px">
+                    <span class="event-cat-tag" [ngClass]="evt.category === 'Payment' ? 'event-cat-payment' : (evt.category === 'Refund' ? 'event-cat-refund' : 'event-cat-settlement')">
+                      {{ evt.category }}
+                    </span>
+                    <button type="button" class="sample-btn" (click)="$event.stopPropagation(); viewSamplePayload(evt)" title="View JSON payload sample">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="16 18 22 12 16 6" />
+                        <polyline points="8 6 2 12 8 18" />
+                      </svg>
+                      Sample
+                    </button>
+                  </div>
+                </div>
+                <span class="event-code-label">{{ evt.code }}</span>
+                <div class="event-desc">{{ evt.desc }}</div>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;padding-top:16px;border-top:1px solid var(--xpay-border)">
+        <button type="button" class="btn btn-outline" (click)="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-gold" [disabled]="isUpdating()">
+          @if (isUpdating()) {
+          <svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
+            <path d="M12 2a10 10 0 0 1 10 10" />
+          </svg>
+          Saving Changes...
+          } @else {
+          Save Changes
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- Interactive Developer Payload Sample Modal -->
+@if (sampleModalEvent()) {
+<div class="modal-overlay" (click)="closeSampleModal()" style="z-index:1100">
+  <div class="modal-card" (click)="$event.stopPropagation()" style="max-width:680px">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--xpay-border)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:34px;height:34px;border-radius:8px;background:#e0f2fe;display:flex;align-items:center;justify-content:center;color:var(--xpay-dark-blue)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+        </div>
+        <div>
+          <h3 style="margin:0;font-size:1.05rem;color:var(--xpay-navy);display:flex;align-items:center;gap:8px">
+            {{ sampleModalEvent()!.label }}
+            <span class="event-cat-tag" [ngClass]="sampleModalEvent()!.category === 'Payment' ? 'event-cat-payment' : (sampleModalEvent()!.category === 'Refund' ? 'event-cat-refund' : 'event-cat-settlement')">
+              {{ sampleModalEvent()!.category }}
+            </span>
+          </h3>
+          <span style="font-family:var(--font-mono, monospace);font-size:0.75rem;color:#0369a1;font-weight:600">
+            {{ sampleModalEvent()!.code }}
+          </span>
+        </div>
+      </div>
+      <button type="button" (click)="closeSampleModal()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;color:#64748b;padding:0 4px">✕</button>
+    </div>
+
+    <!-- Body -->
+    <div style="padding:22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;max-height:75vh">
+      <p style="margin:0;font-size:0.84rem;color:var(--xpay-text-soft);line-height:1.45">
+        {{ sampleModalEvent()!.desc }}. When this event triggers, ALL-Tech Payment sends an HTTP POST request to your subscribed webhook endpoints containing this payload:
+      </p>
+
+      <!-- Expected HTTP Headers preview -->
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px">
+        <div style="font-size:0.8rem;font-weight:700;color:#475569;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em">
+          Expected HTTP Request Headers
+        </div>
+        <div style="font-family:var(--font-mono, monospace);font-size:0.76rem;color:#334155;line-height:1.6">
+          <div><span style="color:#64748b">Content-Type:</span> application/json</div>
+          <div><span style="color:#64748b">X-Event-Type:</span> {{ sampleModalEvent()!.code }}</div>
+          <div><span style="color:#64748b">X-Event-Id:</span> evt_… (same on every retry: use it to ignore duplicates)</div>
+          <div><span style="color:#64748b">X-Xpay-Signature:</span> t=1730000000,v1=9e8b2f... (HMAC-SHA256 of "t.body")</div>
+        </div>
+      </div>
+
+      <!-- JSON Payload Viewer -->
+      <div style="position:relative">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#0b1329;color:#94a3b8;padding:8px 14px;border-top-left-radius:8px;border-top-right-radius:8px;font-size:0.75rem">
+          <span style="font-family:var(--font-mono, monospace)">Sample JSON Body</span>
+          <button type="button" class="btn btn-sm" (click)="copy(getSampleJsonString(sampleModalEvent()!), 'sample-payload')"
+            style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:3px 10px;font-size:0.8rem">
+            @if (isCopied('sample-payload')) {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            Copied!
+            } @else {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+            Copy JSON
+            }
+          </button>
+        </div>
+        <pre style="margin:0;padding:16px;background:#0f172a;color:#38bdf8;border-bottom-left-radius:8px;border-bottom-right-radius:8px;font-family:var(--font-mono, monospace);font-size:0.8rem;overflow-x:auto;max-height:340px;line-height:1.5;user-select:all">{{ getSampleJsonString(sampleModalEvent()!) }}</pre>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid var(--xpay-border);background:#fafcff">
+      <button type="button" class="btn btn-outline" (click)="closeSampleModal()">Close</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Interactive In-App Action Confirmation Modal (Replaces Swal / window.confirm) -->
+@if (pendingConfirm()) {
+<div class="modal-overlay" (click)="closeConfirmModal()" role="dialog" aria-modal="true" style="z-index:1200">
+  <div class="modal-card confirm-modal-card" (click)="$event.stopPropagation()">
+    <!-- Header with themed icon badge -->
+    <div class="confirm-modal-header">
+      <div class="confirm-icon-badge" [ngClass]="pendingConfirm()!.confirmType">
+        @switch (pendingConfirm()!.icon) {
+          @case ('trash') {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+          }
+          @case ('danger') {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          }
+          @case ('refresh') {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+          }
+          @case ('pause') {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+            </svg>
+          }
+          @case ('play') {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+          }
+          @default {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+              <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          }
+        }
+      </div>
+      <div style="flex:1">
+        @if (pendingConfirm()!.subtitle) {
+          <div class="confirm-modal-subtitle" [ngClass]="pendingConfirm()!.confirmType">
+            {{ pendingConfirm()!.subtitle }}
+          </div>
+        }
+        <h3 class="confirm-modal-title">{{ pendingConfirm()!.title }}</h3>
+      </div>
+      <button type="button" (click)="closeConfirmModal()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;color:#94a3b8;padding:0 4px;margin-top:-6px">✕</button>
+    </div>
+
+    <!-- Body text & targeted resource -->
+    <div class="confirm-modal-body">
+      <p class="confirm-modal-desc">{{ pendingConfirm()!.message }}</p>
+      @if (pendingConfirm()!.targetUrl) {
+        <div class="confirm-target-box">
+          <span class="confirm-target-label">Target Webhook Endpoint</span>
+          <span class="confirm-target-url">{{ pendingConfirm()!.targetUrl }}</span>
+        </div>
+      }
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="confirm-modal-actions">
+      <button type="button" class="btn btn-outline" (click)="closeConfirmModal()">Cancel</button>
+      <button type="button" [ngClass]="'btn-confirm-' + pendingConfirm()!.confirmType" (click)="onExecuteConfirm()">
+        {{ pendingConfirm()!.confirmLabel }}
+      </button>
+    </div>
+  </div>
+</div>
+}

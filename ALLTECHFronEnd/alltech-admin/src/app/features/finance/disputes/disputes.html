@@ -1,0 +1,67 @@
+<nav class="crumbs" aria-label="Breadcrumb"><span>Financial Operations</span><span class="sep">/</span><span>Disputes</span></nav>
+<div class="page-head">
+  <div>
+    <h1>Disputes</h1>
+    <p>Disputes and chargebacks raised against captured payments, plus other risk investigations. Read-only.</p>
+  </div>
+</div>
+<p class="hint">Accepting, contesting or uploading evidence is not offered: Payment does not expose dispute decisions to Admin yet.</p>
+
+<div class="fin-tabs" role="tablist">
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'disputes'" (click)="show('disputes')">Disputes &amp; chargebacks</button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'investigations'" (click)="show('investigations')">Investigations</button>
+</div>
+
+@if (tab() === 'disputes') {
+  <div class="filters">
+    <label class="filter-group"><span>Status</span>
+      <select [value]="status()" (change)="status.set(inputValue($event)); disputes.reset()">
+        <option value="">All</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+      </select>
+    </label>
+  </div>
+}
+
+@if (list().unavailable()) {
+  <app-owner-unavailable feature="Disputes" owner="Payment" />
+} @else {
+  <section class="panel">
+    <div class="panel-body">
+      @if (list().error(); as e) {
+        <p class="side-note">{{ e }}</p>
+      } @else if (!list().loaded()) {
+        <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+      } @else if (!list().rows().length) {
+        <p class="side-note">{{ tab() === 'disputes' ? 'No disputes match this filter.' : 'No open investigations.' }}</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="proto-table">
+            <thead><tr><th>Case</th><th>Type</th><th>Merchant</th><th>Payment</th><th>Description</th><th>Status</th><th>Deadline</th><th>Opened</th></tr></thead>
+            <tbody>
+              @for (d of list().rows(); track d.id) {
+                <tr (click)="open(d)">
+                  <td class="mono">{{ shortId(d.id) }}</td>
+                  <td>{{ humanize(d.caseType) }}</td>
+                  <td>{{ merchants.name(d.merchantId) }}</td>
+                  <td class="mono">{{ shortId(d.paymentIntentId) }}</td>
+                  <td>{{ d.description || '—' }}</td>
+                  <td><app-fin-badge [label]="d.status" /></td>
+                  <td>
+                    {{ day(d.deadlineUtc) }}
+                    @let left = daysLeft(d);
+                    @if (left !== null) {
+                      <br /><small [class.num-neg]="left <= 2">{{ left < 0 ? 'overdue' : left + ' day' + (left === 1 ? '' : 's') + ' left' }}</small>
+                    }
+                  </td>
+                  <td>{{ when(d.createdAtUtc) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-fin-pager [query]="list()" />
+      }
+    </div>
+  </section>
+}

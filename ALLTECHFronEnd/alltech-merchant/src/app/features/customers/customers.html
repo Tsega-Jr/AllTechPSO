@@ -1,0 +1,135 @@
+<div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+      Customers
+    </h1>
+  </div>
+</div>
+
+<div class="toolbar">
+  <!-- Search by Name, Email or Phone -->
+  <div class="search-box">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+    <input type="search" placeholder="Search by name, email or phone…" [ngModel]="searchQuery()"
+      (ngModelChange)="onSearchInput($event)" />
+    @if (searchQuery()) {
+    <button class="clear-search-btn" type="button" (click)="clearSearch()" title="Clear search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+    }
+  </div>
+
+  <!-- Segment Filter -->
+  <select class="filter-select" [ngModel]="segmentFilter()" (ngModelChange)="onSegmentChange($event)">
+    <option value="ALL">All Customer Segments</option>
+    <option value="VIP">VIP Tier (High Value)</option>
+    <option value="FREQUENT">Frequent Shoppers</option>
+    <option value="REGULAR">Regular Customers</option>
+  </select>
+
+  <!-- Sort Dropdown -->
+  <select class="filter-select" [ngModel]="sortBy()" (ngModelChange)="onSortChange($event)">
+    <option value="recent">Sort: Most Recent Activity</option>
+    <option value="volume">Sort: Highest Lifetime Volume</option>
+    <option value="transactions">Sort: Most Transactions</option>
+    <option value="name">Sort: Name (A &ndash; Z)</option>
+  </select>
+
+  <span class="muted" style="margin-left:auto;font-size:0.82rem;font-weight:600;">
+    @if (isLoading()) {
+      Loading customers…
+    } @else {
+      {{ filtered().length }} {{ filtered().length === 1 ? 'customer' : 'customers' }}
+    }
+  </span>
+</div>
+
+<article class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Customer Name</th>
+          <th>Contact (Email &amp; Phone)</th>
+          <th>Segment</th>
+          <th class="num">Transactions</th>
+          <th class="num">Lifetime Volume (ETB)</th>
+          <th>Last Activity</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of filtered(); track c.id) {
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div
+                style="width:34px;height:34px;border-radius:50%;background:rgba(19,159,216,0.12);color:var(--xpay-dark-blue);font-weight:700;font-size:0.82rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                {{ c.name.charAt(0) }}
+              </div>
+              <span style="font-weight:600;color:var(--xpay-navy)">{{ c.name }}</span>
+            </div>
+          </td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <span style="font-size:0.86rem;color:var(--xpay-text);font-weight:500;">{{ c.email }}</span>
+              <span class="muted" style="font-size:0.76rem">{{ c.phone }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="segment-badge" [ngClass]="c.segment.toLowerCase()">
+              {{ c.segment }}
+            </span>
+          </td>
+          <td class="num">
+            <span style="background:#f1f6fa;padding:3px 9px;border-radius:6px;font-size:0.82rem;font-weight:600">{{
+              c.transactions }}</span>
+          </td>
+          <td class="num" style="font-size:0.92rem;color:var(--xpay-navy);font-weight:600">ETB {{ c.total }}</td>
+          <td>
+            <span class="muted" style="font-size:0.84rem;">{{ c.lastSeen }}</span>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="6" style="text-align:center;padding:48px 20px;">
+            <div style="max-width:320px;margin:0 auto;color:var(--xpay-text-soft);">
+              <div
+                style="width:44px;height:44px;border-radius:12px;background:#f1f6fa;color:var(--xpay-gray-blue);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </div>
+              @if (isLoading()) {
+                <div style="font-weight:700;color:var(--xpay-navy);margin-bottom:4px">Loading customers…</div>
+                <div style="font-size:0.84rem">Fetching the customer directory from the payment service.</div>
+              } @else if (loadError()) {
+                <div style="font-weight:700;color:var(--xpay-navy);margin-bottom:4px">Could not load customers</div>
+                <div style="font-size:0.84rem;margin-bottom:12px">{{ loadError() }}</div>
+                <button type="button" class="btn btn-outline" (click)="retry()">Try again</button>
+              } @else {
+                <div style="font-weight:700;color:var(--xpay-navy);margin-bottom:4px">No customers found</div>
+                <div style="font-size:0.84rem">No customer records match your active search or segment filter.</div>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</article>

@@ -1,0 +1,67 @@
+{
+  "ConnectionStrings": {
+    "AllTechPostgres": "Host=<db-host>;Port=<db-port>;Database=<db-name>;Username=<db-user>;Password=<db-password>"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:7070",
+      "http://localhost:7071",
+      "http://localhost:7072",
+      "http://localhost:7073",
+      "https://localhost:7076"
+    ]
+  },
+  "Jwt": {
+    "Issuer": "AllTech-api",
+    "Audience": "AllTech-admin",
+    "TokenSecret": "<your-secret-min-32-chars>",
+    "ExpiryMinutes": 60
+  },
+  "Identity": {
+    "Enabled": true,
+    "BootstrapAdminPhone": "+251913040250",
+    "BootstrapAdminEmail": "admin@alltech.et",
+    "BootstrapAdminPassword": "<set-a-strong-password>"
+  },
+  "Security": {
+    "Mfa": {
+      "EncryptionKey": "<set via Security__Mfa__EncryptionKey: base64 of 32 random bytes; required in Production>",
+      "Issuer": "AllTech",
+      "ChallengeMinutes": 5,
+      "MaxChallengeFailures": 5,
+      "RequiredForStaff": false
+    },
+    "MaxLoginAttempts": 5,
+    "LockoutMinutes": 15,
+    "ResetTokenTtlMinutes": 30,
+    "PublicBaseUrl": "https://<your-admin-host>",
+    "EnforceOriginValidation": true
+  },
+  "Kestrel": {
+    "Limits": {
+      "MaxRequestBodySize": 1048576,
+      "MaxRequestHeaderCount": 60,
+      "MaxRequestHeadersTotalSize": 32768,
+      "MaxRequestLineSize": 8192,
+      "RequestHeadersTimeout": "00:00:15",
+      "KeepAliveTimeout": "00:01:00",
+      "MaxConcurrentConnections": 200,
+      "MaxConcurrentUpgradedConnections": 100,
+      "MinRequestBodyDataRate": {
+        "BytesPerSecond": 240,
+        "GracePeriod": "00:00:05"
+      },
+      "MinResponseDataRate": {
+        "BytesPerSecond": 240,
+        "GracePeriod": "00:00:05"
+      }
+    }
+  },
+  "AllowedHosts": "*",
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}

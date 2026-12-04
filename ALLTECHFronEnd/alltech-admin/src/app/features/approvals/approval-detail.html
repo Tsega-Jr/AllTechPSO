@@ -1,0 +1,214 @@
+<div class="breadcrumb">
+  <span>Approvals &amp; Workflows</span><span>›</span>
+  <a routerLink="/approvals">Approval Queue</a><span>›</span>
+  <span>Approval</span>
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading approval…</div>
+} @else if (error()) {
+  <div class="alert-box">{{ error() }}</div>
+  <a class="btn btn-ghost btn-sm" routerLink="/approvals">Back to queue</a>
+} @else if (approval(); as a) {
+  <div class="page-head">
+    <div>
+      <h1>{{ actionLabel(a.actionType) }}</h1>
+      <p>
+        <span class="mono">{{ shortId(a.id) }}</span> · {{ a.targetEntityType }}
+        {{ a.targetEntityId ? '· ' + shortId(a.targetEntityId) : '' }} ·
+        <span class="status-pill" [attr.data-status]="pillStatus(a.status)">{{ humanize(a.status) }}</span>
+      </p>
+    </div>
+
+    <div class="actions-bar">
+      @if (a.status === 'pending') {
+        @if (canDecideAtAll && !isMine()) {
+          <button class="btn btn-approve btn-sm" type="button" [disabled]="busy() || !!approveBlockedReason()"
+                  [title]="approveBlockedReason() ?? 'Approve and execute when enough approvals are recorded'"
+                  (click)="start('approve')">Approve</button>
+          <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy() || missingApproverPermission()"
+                  (click)="start('request-changes')">Request changes</button>
+          <button class="btn btn-danger btn-sm" type="button" [disabled]="busy() || missingApproverPermission()"
+                  (click)="start('reject')">Reject</button>
+        }
+        @if (isMine()) {
+          <button class="btn btn-approve btn-sm" type="button" disabled title="You requested this. Someone else must approve it.">Approve</button>
+          <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="cancel()">Cancel request</button>
+        }
+      }
+      @if (canRetry(a)) {
+        <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="retry()">↻ Retry execution</button>
+      }
+    </div>
+  </div>
+
+  <div class="banner" [class]="'banner ' + bannerTone(a)">{{ executionNote(a) }}</div>
+
+  <div class="panel">
+    <div class="panel-body">
+      <div class="stepper">
+        @for (s of steps(); track $index) {
+          <div class="step" [class]="'step ' + s.state">
+            <span class="step-dot"></span>
+            <div class="step-label">{{ s.label }}</div>
+            <div class="step-detail">{{ s.detail }}</div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Proposed change</h3>
+          <div class="actions-bar">
+            @if (hasCurrent()) {
+              <label class="inline-check" style="margin: 0">
+                <input type="checkbox" [ngModel]="changedOnly()" (ngModelChange)="changedOnly.set($event)" /> Changed fields only
+              </label>
+            }
+            <button class="btn btn-ghost btn-xs" type="button" (click)="showRaw.set(!showRaw())">{{ showRaw() ? 'Hide' : 'Show' }} JSON</button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding-top: 0">
+          @if (showRaw()) {
+            <div class="grid-2-fields">
+              <div>
+                <p class="panel-note">Current (at request time)</p>
+                <pre class="json-block">{{ hasCurrent() ? prettyJson(a.currentJson) : 'Nothing exists yet.' }}</pre>
+              </div>
+              <div>
+                <p class="panel-note">Proposed</p>
+                <pre class="json-block">{{ prettyJson(a.proposalJson) }}</pre>
+              </div>
+            </div>
+          } @else if (!diff().length) {
+            <div class="empty-inline">No differences between the current and proposed values.</div>
+          } @else {
+            <div class="table-wrap">
+              <table class="diff-table">
+                <thead><tr><th>Field</th><th>Current</th><th>Proposed</th></tr></thead>
+                <tbody>
+                  @for (row of diff(); track row.field) {
+                    <tr>
+                      <td class="diff-field">{{ row.field }}</td>
+                      <td class="before" [class.changed]="row.changed">{{ hasCurrent() ? row.before : '—' }}</td>
+                      <td class="after" [class.changed]="row.changed">{{ row.after }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Reason</h3></div>
+        <div class="panel-body" style="padding-top: 0">{{ a.reason || '—' }}</div>
+      </div>
+
+      @if (a.lastError) {
+        <div class="panel">
+          <div class="panel-head"><h3>Last execution error</h3></div>
+          <div class="panel-body" style="padding-top: 0"><span class="error-text">{{ a.lastError }}</span></div>
+        </div>
+      }
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h3>Facts</h3></div>
+        <div class="panel-body" style="padding-top: 0">
+          <dl class="facts">
+            <div><dt>Module</dt><dd>{{ a.targetModule }}</dd></div>
+            <div><dt>Requester</dt><dd>{{ isMine() ? 'You' : 'Staff ' + shortId(a.requestedBy) }}</dd></div>
+            <div><dt>Amount</dt><dd>{{ fmtAmount(a.amountMinor, a.currency) }}</dd></div>
+            <div><dt>Risk</dt><dd><span class="status-pill" [attr.data-status]="pillStatus(a.riskLevel)">{{ a.riskLevel }}</span></dd></div>
+            <div><dt>Approvals</dt><dd>{{ a.requiredApprovals === 0 ? 'None needed (policy)' : a.approvedCount + ' of ' + a.requiredApprovals }}</dd></div>
+            <div><dt>Expires</dt><dd>{{ fmtDate(a.expiresAtUtc) }}</dd></div>
+            <div><dt>Execution</dt><dd><span class="status-pill" [attr.data-status]="pillStatus(a.executionState)">{{ humanize(a.executionState) }}</span></dd></div>
+            <div><dt>Route</dt><dd>{{ modeLabel(a.executionMode) }}</dd></div>
+          </dl>
+          @if (a.dispatchEndpoint) {
+            <p class="panel-note">Endpoint</p>
+            <p class="mono" style="font-size: .78rem; overflow-wrap: anywhere">{{ a.dispatchEndpoint }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Policy</h3>
+          @if (a.policy) {
+            <a class="panel-note" [routerLink]="['/approvals/policies', a.actionType]">View policy</a>
+          }
+        </div>
+        <div class="panel-body" style="padding-top: 0">
+          @if (a.policy; as p) {
+            <dl class="facts">
+              <div><dt>Proposer</dt><dd class="small mono">{{ p.proposerPermission }}</dd></div>
+              <div><dt>Approver</dt><dd class="small mono">{{ p.approverPermission }}</dd></div>
+              <div><dt>Required</dt><dd>{{ p.requiredApprovals === 0 ? 'None (runs on submit)' : p.requiredApprovals }}</dd></div>
+              <div><dt>Expiry</dt><dd>{{ p.expiryHours }} h</dd></div>
+              <div><dt>Same role</dt><dd>{{ p.forbiddenSameRole ? 'Blocked' : 'Allowed' }}</dd></div>
+              <div><dt>Threshold</dt><dd>{{ p.amountThresholdMinor !== null ? fmtAmount(p.amountThresholdMinor, a.currency) : '—' }}</dd></div>
+            </dl>
+            <p class="panel-note">Rules captured when the request was created. Later policy edits do not change them.</p>
+          } @else {
+            <p class="hint" style="margin: 0">No policy applies. One approval from anyone other than the requester.</p>
+          }
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>History</h3></div>
+        <div class="panel-body" style="padding-top: 0">
+          <ul class="timeline">
+            @for (t of timeline(); track $index) {
+              <li>
+                <span class="tl-dot" [class.ok]="t.tone === 'ok'" [class.fail]="t.tone === 'fail'"></span>
+                <div class="tl-body">
+                  <div class="tl-label">{{ t.label }}</div>
+                  <div class="tl-time">{{ fmtDate(t.at) }}</div>
+                  @if (t.note) { <div class="tl-note">{{ t.note }}</div> }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (decision(); as d) {
+    <div class="scrim" (click)="close()"></div>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3>{{ decisionTitle(d) }}</h3>
+        <button class="icon-btn" type="button" (click)="close()" aria-label="Close">✕</button>
+      </div>
+      <p class="confirm-text">
+        @switch (d) {
+          @case ('approve') { Your approval is recorded. The change executes once {{ a.requiredApprovals }} approval(s) are in. }
+          @case ('reject') { The request closes and nothing is executed. }
+          @default { The request closes and returns to the requester to edit and resubmit. }
+        }
+      </p>
+      <div class="field" style="margin-top: 14px">
+        <label for="decision-reason">Reason</label>
+        <textarea id="decision-reason" rows="3" placeholder="Required" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="close()" [disabled]="busy()">Cancel</button>
+        <button class="btn btn-sm" type="button"
+                [class.btn-approve]="d === 'approve'" [class.btn-danger]="d === 'reject'" [class.btn-primary]="d === 'request-changes'"
+                [disabled]="busy() || !reason().trim()" (click)="submit()">
+          {{ busy() ? 'Saving…' : decisionTitle(d) }}
+        </button>
+      </div>
+    </div>
+  }
+}

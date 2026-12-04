@@ -1,0 +1,45 @@
+﻿<div class="page-head">
+  <div><h1>API &amp; System Health</h1><p>Live status of all ALL-Tech Payment backend services.</p></div>
+  <button class="btn btn-ghost" type="button" [disabled]="loading()" (click)="checkAll()">
+    {{ loading() ? 'Checking…' : 'Refresh' }}
+  </button>
+</div>
+
+@if (checkedAt()) {
+  <p class="hint">Last checked at {{ checkedAt() }}</p>
+}
+
+<div class="health-cards">
+  @for (svc of services; track svc.name) {
+    <div class="svc-card panel panel-body" [attr.data-tone]="tone(svc.status)">
+      <div class="svc-head">
+        <span class="status-dot" [attr.data-tone]="tone(svc.status)"></span>
+        <span class="svc-name">{{ svc.name }}</span>
+      </div>
+      <div class="svc-url mono muted">{{ svc.url }}</div>
+      @if (pings()[svc.name]; as ping) {
+        <dl class="svc-facts">
+          <div><dt>Status</dt><dd>{{ ping.status }}</dd></div>
+          <div><dt>Database</dt><dd>{{ ping.database }}</dd></div>
+          <div><dt>Version</dt><dd>{{ ping.version }}</dd></div>
+        </dl>
+      } @else {
+        <div class="svc-pending muted">{{ loading() ? 'Checking…' : 'Not checked yet' }}</div>
+      }
+    </div>
+  }
+</div>
+
+<div class="panel panel-body" style="margin-top:20px">
+  <h3>Endpoints</h3>
+  <div class="endpoint-list">
+    @for (svc of services; track svc.name) {
+      <div class="endpoint-row">
+        <span class="svc-name">{{ svc.name }}</span>
+        <a class="mono link" [href]="svc.url + '/swagger'" target="_blank">{{ svc.url }}/swagger</a>
+        <a class="mono link" [href]="svc.url + '/health'" target="_blank">{{ svc.url }}/health</a>
+        <a class="mono link" [href]="svc.url + '/api/v1/ping'" target="_blank">{{ svc.url }}/api/v1/ping</a>
+      </div>
+    }
+  </div>
+</div>

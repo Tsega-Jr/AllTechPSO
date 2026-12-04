@@ -1,0 +1,84 @@
+<div class="page-head">
+  <div>
+    <h1>Configuration Versions</h1>
+    <p>Maker-checker history for a config key. Drafts need approval before they become active.</p>
+  </div>
+  @if (canCreate) {
+    <button class="btn btn-gold" type="button" (click)="openCreate()">New draft</button>
+  }
+</div>
+
+<div class="toolbar">
+  <label class="filter-group">
+    <span>Status</span>
+    <select [value]="statusFilter()" (change)="statusFilter.set(valueOf($event)); load()">
+      <option value="">All</option>
+      <option value="draft">Draft</option>
+      <option value="pending_approval">Pending approval</option>
+      <option value="active">Active</option>
+      <option value="retired">Retired</option>
+    </select>
+  </label>
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading versions…</div>
+} @else if (error()) {
+  <div class="empty-state">
+    <div class="empty-mark">C</div>
+    <h2>Could not load configuration versions</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Ver</th>
+          <th>Status</th>
+          <th>Value</th>
+          <th>Effective</th>
+          <th>Created</th>
+          <th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of items(); track row.id) {
+          <tr>
+            <td class="mono">{{ row.configKey }}</td>
+            <td class="mono">{{ row.version }}</td>
+            <td><span class="status-pill" [attr.data-status]="row.status">{{ row.status }}</span></td>
+            <td class="mono value-cell">{{ row.value }}</td>
+            <td class="muted">{{ fmtDate(row.effectiveFromUtc) }}</td>
+            <td class="muted">{{ fmtDate(row.createdAtUtc) }}</td>
+            <td class="num row-actions">
+              @if (canApprove && (row.status === 'draft' || row.status === 'pending_approval')) {
+                <button class="btn btn-primary btn-sm" type="button" [disabled]="busyId() === row.id" (click)="approve(row)">Approve</button>
+              }
+              @if (canEdit && row.status === 'active') {
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="busyId() === row.id" (click)="retire(row)">Retire</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><div class="empty-inline">No configuration versions.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (modalOpen()) {
+  <div class="scrim" (click)="closeModal()"></div>
+  <div class="modal modal-sm" role="dialog">
+    <div class="modal-head"><h3>New draft version</h3></div>
+    <div class="field"><span>Config key</span><input [value]="configKey()" (input)="configKey.set(valueOf($event))" placeholder="routing.default_strategy" /></div>
+    <div class="field"><span>JSON value</span><textarea rows="5" [value]="value()" (input)="value.set(valueOf($event))"></textarea></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" (click)="closeModal()">Cancel</button>
+      <button class="btn btn-gold" type="button" [disabled]="modalBusy()" (click)="create()">{{ modalBusy() ? 'Saving…' : 'Create draft' }}</button>
+    </div>
+  </div>
+}

@@ -1,0 +1,131 @@
+<div class="page-head">
+  <div>
+    <h1>Providers</h1>
+    <p>Payment providers registered in the Payment module, their status and health.</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-ghost btn-sm" type="button" (click)="load()" [disabled]="loading()">Refresh</button>
+    @if (canConfigure()) {
+      <button class="btn btn-primary btn-sm" type="button" disabled
+              title="Waiting on Payment: there is no API to register a provider yet.">Register provider</button>
+    }
+  </div>
+</div>
+
+@if (canConfigure()) {
+  <p class="hint">Registering a provider is disabled until Payment releases its registration API.</p>
+}
+
+@if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Providers" owner="Payment" needs="the admin provider-integrations API" />
+} @else if (error()) {
+  <div class="empty-state">
+    <div class="empty-mark">P</div>
+    <h2>Could not load providers</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <div class="kpi-grid provider-kpis">
+    <div class="kpi"><span class="label">Registered</span><span class="value">{{ counts().total }}</span></div>
+    <div class="kpi" data-tone="good"><span class="label">Active</span><span class="value">{{ counts().active }}</span></div>
+    <div class="kpi" [attr.data-tone]="counts().attention ? 'warn' : null"><span class="label">Needs attention</span><span class="value">{{ counts().attention }}</span></div>
+    <div class="kpi"><span class="label">Not configured</span><span class="value">{{ counts().notConfigured }}</span></div>
+  </div>
+
+  <div class="filters">
+    <label class="search-box">
+      <input type="search" placeholder="Search code or name" [value]="search()" (input)="search.set(inputValue($event))" aria-label="Search providers" />
+    </label>
+    <label class="filter-group">
+      <span>Type</span>
+      <select [value]="typeFilter()" (change)="typeFilter.set(inputValue($event))">
+        <option value="">All types</option>
+        <option value="MobileMoney">Wallet</option>
+        <option value="Bank">Bank</option>
+        <option value="Card">Card</option>
+      </select>
+    </label>
+    <label class="filter-group">
+      <span>Status</span>
+      <select [value]="statusFilter()" (change)="statusFilter.set(inputValue($event))">
+        <option value="">All statuses</option>
+        <option value="Active">Active</option>
+        <option value="Degraded">Degraded</option>
+        <option value="Maintenance">Maintenance</option>
+        <option value="Inactive">Inactive</option>
+        <option value="Error">Error</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="panel">
+    <div class="table-wrap">
+      <table class="proto-table">
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>Code</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Configured</th>
+            <th class="num">Success (24h)</th>
+            <th>Last check</th>
+            <th>Approval</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.provider.id) {
+            <tr (click)="open(row)" (keydown.enter)="open(row)" tabindex="0">
+              <td>
+                <strong>{{ row.provider.displayName }}</strong>
+                @if (!row.supported) { <br /><app-fin-badge label="No adapter" tone="bad" [raw]="true" /> }
+              </td>
+              <td class="mono">{{ row.provider.providerCode }}</td>
+              <td>{{ typeLabel(row.provider.providerType) }}</td>
+              <td><app-fin-badge [label]="row.provider.status" [tone]="statusTone(row.provider.status)" [raw]="true" /></td>
+              <td>{{ row.provider.isConfigured ? 'Yes' : 'No' }}</td>
+              <td class="num">{{ row.health ? percent(row.health.successRate) : '—' }}</td>
+              <td>{{ row.health ? when(row.health.lastCheckedAtUtc) : '—' }}</td>
+              <td>
+                @if (row.pending.length) {
+                  <app-fin-badge [label]="row.pending.length + ' pending'" tone="warn" [raw]="true" />
+                } @else { <span class="muted">—</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8"><div class="empty-inline">
+              {{ providers().length ? 'No providers match these filters.' : 'No providers are registered in Payment yet.' }}
+            </div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Supported providers</h3></div>
+    <div class="panel-body">
+      <p class="side-note">
+        Only providers with a Payment adapter can be registered and configured. Adding any other provider
+        needs backend integration work in the Payment module first.
+      </p>
+      <div class="adapter-grid">
+        @for (a of adapters; track a.code) {
+          <div class="adapter">
+            <strong>{{ a.name }}</strong>
+            <span class="mono">{{ a.code }}</span>
+            <small>{{ typeLabel(a.type) }}</small>
+            @if (unregistered().includes(a)) {
+              <app-fin-badge label="Not registered" tone="muted" [raw]="true" />
+            } @else {
+              <app-fin-badge label="Registered" tone="good" [raw]="true" />
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+}

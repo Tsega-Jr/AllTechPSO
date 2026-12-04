@@ -1,0 +1,235 @@
+﻿<div class="auth-wrap signup-card">
+  <div class="auth-card">
+    <div class="signup-header">
+      <img class="auth-logo" src="alltech-logo.svg" alt="ALL-Tech Payment" />
+
+      @if (!submitted) {
+        <h1>Register Merchant Account</h1>
+      }
+    </div>
+
+    @if (submitted) {
+      <div class="success-container">
+        <div class="success-icon-wrap">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+          </svg>
+        </div>
+
+        <h1>Merchant Account Registered!</h1>
+
+        <div class="auth-notice" style="margin-top: 16px; text-align: left;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <div>
+            Your merchant business entity <strong>{{ businessName }}</strong> has been registered.
+          </div>
+        </div>
+
+        <p class="auth-note" style="margin-top: 14px;">
+          Your merchant account draft has been created. Log in to access your dashboard, complete KYC verification, and configure payment settings.
+        </p>
+
+        <div class="success-summary-card">
+          <h4>What happens next:</h4>
+          <div class="next-steps-list">
+            <div class="next-step-item">
+              <span class="step-num">1</span>
+              <span><strong>Log In:</strong> Sign in with your registered phone number and password.</span>
+            </div>
+            <div class="next-step-item">
+              <span class="step-num">2</span>
+              <span><strong>Business Information:</strong> Review and complete your business entity profile under Account.</span>
+            </div>
+            <div class="next-step-item">
+              <span class="step-num">3</span>
+              <span><strong>Submit KYC Documents:</strong> Upload your trade license and TIN certificate for verification.</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px;">
+          <a class="auth-btn" routerLink="/auth/login" [queryParams]="{ registered: '1' }">
+            Proceed to Log In
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    } @else {
+      @if (error) {
+        <div class="auth-alert">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      <form (ngSubmit)="onSubmit()" class="signup-form">
+        <!-- Row 1: Contact Person (Full Name & Phone Number) -->
+        <div class="form-grid">
+          <label class="field">
+            <span>Full name <strong style="color:#d9534f">*</strong></span>
+            <div class="input-with-icon">
+              <span class="input-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" name="fullName" [(ngModel)]="fullName" required placeholder="e.g. Abebe Kebede" autocomplete="name" />
+            </div>
+          </label>
+
+          <label class="field">
+            <span>Phone number <strong style="color:#d9534f">*</strong></span>
+            <div class="input-with-icon" [class.input-error]="phoneError">
+              <span class="input-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </span>
+              <input
+                type="tel"
+                name="phone"
+                [(ngModel)]="phone"
+                (input)="onPhoneInput($event)"
+                (keydown)="onPhoneKeyDown($event)"
+                (focus)="onPhoneFocus($event)"
+                (blur)="onPhoneBlur()"
+                required
+                autocomplete="tel"
+                inputmode="tel"
+                autocapitalize="none"
+                spellcheck="false" />
+            </div>
+            @if (phoneError) {
+              <span class="field-error">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="8"/></svg>
+                {{ phoneError }}
+              </span>
+            }
+          </label>
+        </div>
+
+        <!-- Row 2: Business Information (Business Name & Work Email) -->
+        <div class="form-grid">
+          <label class="field">
+            <span>Business name <strong style="color:#d9534f">*</strong></span>
+            <div class="input-with-icon">
+              <span class="input-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 9h1"/><path d="M9 13h1"/><path d="M9 17h1"/><path d="M14 9h1"/><path d="M14 13h1"/><path d="M14 17h1"/></svg>
+              </span>
+              <input type="text" name="businessName" [(ngModel)]="businessName" required placeholder="e.g. Addis Grand Hotel" autocomplete="organization" />
+            </div>
+          </label>
+
+          <label class="field">
+            <span>Work email <span class="muted">(optional)</span></span>
+            <div class="input-with-icon">
+              <span class="input-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </span>
+              <input type="email" name="email" [(ngModel)]="email" placeholder="contact@business.et" autocomplete="email" />
+            </div>
+          </label>
+        </div>
+
+        <!-- Row 3: Account Security (Create Password & Confirm Password) -->
+        <div class="form-grid password-grid">
+          <label class="field">
+            <span>Create password <strong style="color:#d9534f">*</strong></span>
+            <div class="input-with-icon">
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                name="password"
+                [(ngModel)]="password"
+                required
+                placeholder="Create password"
+                autocomplete="new-password" />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                (click)="toggleShowPassword()"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+                @if (showPassword) {
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                } @else {
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                }
+              </button>
+            </div>
+          </label>
+
+            <label class="field">
+              <span>Confirm password <strong style="color:#d9534f">*</strong></span>
+              <div class="input-with-icon" [class.input-error]="confirmPasswordError">
+                <input
+                  [type]="showConfirmPassword ? 'text' : 'password'"
+                  name="confirmPassword"
+                  [(ngModel)]="confirmPassword"
+                  (blur)="onConfirmPasswordBlur()"
+                  required
+                  placeholder="Confirm password"
+                  autocomplete="new-password" />
+                <button
+                  type="button"
+                  class="password-toggle-btn"
+                  (click)="toggleShowConfirmPassword()"
+                  [attr.aria-label]="showConfirmPassword ? 'Hide password' : 'Show password'">
+                  @if (showConfirmPassword) {
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                  } @else {
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  }
+                </button>
+              </div>
+              @if (confirmPasswordError) {
+                <span class="field-error">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                  {{ confirmPasswordError }}
+                </span>
+              } @else if (confirmPassword && passwordsMatch) {
+                <span class="field-match">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  Passwords match
+                </span>
+              }
+            </label>
+          </div>
+
+          <div class="password-feedback-row">
+            @if (password) {
+              <div class="pw-chips">
+                <span class="pw-chip" [class.ok]="pwMinLength"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> 10+ chars</span>
+                <span class="pw-chip" [class.ok]="pwHasUpper"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Uppercase (A–Z)</span>
+                <span class="pw-chip" [class.ok]="pwHasLower"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Lowercase (a–z)</span>
+                <span class="pw-chip" [class.ok]="pwHasDigit"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Number (0–9)</span>
+                <span class="pw-chip" [class.ok]="pwHasSymbol"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Special (!@#$)</span>
+              </div>
+            } @else {
+              <div class="password-requirements-compact">
+                <span>Must be 10+ characters with uppercase, lowercase, number, and special character</span>
+              </div>
+            }
+          </div>
+
+        <!-- Cloudflare Turnstile bot verification (temporarily disabled)
+        @if (botProtectionEnabled) {
+          <div class="turnstile-wrapper">
+            <div id="turnstile-container"></div>
+            <div class="bot-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Protected by Cloudflare Turnstile bot verification</span>
+            </div>
+          </div>
+        }
+        -->
+
+        <button class="auth-btn" type="submit" [disabled]="busy">
+          @if (busy) {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            <span>Registering Merchant Account…</span>
+          } @else {
+            <span>Register Merchant Account</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          }
+        </button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a routerLink="/auth/login">Log in here</a></p>
+    }
+  </div>
+</div>

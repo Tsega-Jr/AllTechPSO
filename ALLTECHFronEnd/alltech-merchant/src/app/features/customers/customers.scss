@@ -1,0 +1,108 @@
+﻿.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 280px;
+  max-width: 360px;
+  flex: 1;
+
+  svg {
+    position: absolute;
+    left: 12px;
+    color: var(--xpay-gray-blue);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 40px;
+    padding: 8px 36px 8px 36px;
+    font-size: 0.88rem;
+    border: 1.5px solid var(--xpay-border);
+    border-radius: var(--radius-md);
+    color: var(--xpay-text);
+    background: #ffffff;
+    outline: none;
+    transition: all var(--transition-fast);
+
+    &:focus {
+      border-color: var(--xpay-bright-blue);
+      box-shadow: 0 0 0 3px rgba(0, 159, 181, 0.15);
+    }
+  }
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--xpay-gray-blue);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+
+  &:hover {
+    color: var(--xpay-navy);
+    background: #f1f5f9;
+  }
+}
+
+.filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 40px;
+  border: 1.5px solid var(--xpay-border);
+  border-radius: var(--radius-md);
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2361737F' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  padding: 8px 32px 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--xpay-text);
+  outline: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+
+  &:focus {
+    border-color: var(--xpay-bright-blue);
+    box-shadow: 0 0 0 3px rgba(0, 159, 181, 0.15);
+  }
+}
+
+.segment-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: inline-block;
+
+  &.vip {
+    background: rgba(230, 161, 0, 0.15);
+    color: #926400;
+    border: 1px solid rgba(230, 161, 0, 0.35);
+  }
+
+  &.frequent {
+    background: rgba(0, 159, 181, 0.12);
+    color: var(--xpay-dark-blue);
+    border: 1px solid rgba(0, 159, 181, 0.3);
+  }
+
+  &.regular {
+    background: #f1f5f9;
+    color: var(--xpay-text-soft);
+  }
+}

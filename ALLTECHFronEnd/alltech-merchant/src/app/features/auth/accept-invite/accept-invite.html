@@ -1,0 +1,196 @@
+﻿<div class="auth-wrap" style="max-width: 600px;">
+  <div class="auth-card" style="padding: 34px 32px;">
+    <div style="text-align: center; margin-bottom: 6px;">
+      <img class="auth-logo" src="alltech-logo.svg" alt="ALL-Tech Payment" style="margin-bottom: 10px; height: 44px;" />
+    </div>
+
+    @if (validating) {
+    <div style="text-align:center;padding:30px 10px;color:var(--xpay-text-soft)">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin"
+        style="margin-bottom:12px;color:var(--xpay-dark-blue)">
+        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+      </svg>
+      <div style="font-weight:600">Verifying your invitation…</div>
+    </div>
+    } @else if (done) {
+    <div class="auth-success" style="margin-bottom: 20px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+      <span>Account activated successfully! Redirecting to login…</span>
+    </div>
+    } @else if (invalidLink) {
+    <div class="auth-alert" style="margin-bottom: 20px; align-items: flex-start;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        style="flex-shrink:0;margin-top:2px">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" x2="12" y1="8" y2="12" />
+      </svg>
+      <div>
+        <strong>Invalid Invitation Link</strong>
+        <div style="font-size:0.85rem;margin-top:4px">{{ invalidReason || 'This invitation has expired or has already
+          been accepted.' }}</div>
+      </div>
+    </div>
+    <p class="auth-switch"><a routerLink="/auth/login" class="back"
+        style="display:inline-flex;width:100%;justify-content:center;">Go to Login</a></p>
+    } @else {
+    <!-- Single-Line Green Invitation Header -->
+    <div class="invite-single-line">
+      <span>You've been invited to join</span>
+      <strong class="merchant-name">{{ invitation?.merchantName }}</strong>
+      <span class="role-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+        </svg>
+        <span>{{ invitation?.role }} Role</span>
+      </span>
+    </div>
+
+    @if (error) {
+    <div class="auth-alert" style="margin-bottom: 16px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        style="flex-shrink:0">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" x2="12" y1="8" y2="12" />
+        <line x1="12" x2="12.01" y1="16" y2="16" />
+      </svg>
+      <span>{{ error }}</span>
+    </div>
+    }
+
+    <form (ngSubmit)="onSubmit()" novalidate class="form-grid">
+      <!-- Row 1: Full Name (own row) -->
+      <label class="field full">
+        <span>Full Name <strong style="color:#d9534f">*</strong></span>
+        <input type="text" name="fullName" [(ngModel)]="fullName" placeholder="e.g. Abebe Bikila" autocomplete="name"
+          [class.input-error]="submitted && fullNameError" />
+        @if (submitted && fullNameError) {
+        <span class="field-error">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+          {{ fullNameError }}
+        </span>
+        }
+      </label>
+
+      <!-- Row 2: Email and Phone Number -->
+      <label class="field">
+        <span>Email Address</span>
+        <input type="email" [value]="invitation?.email" disabled
+          style="background:#f8fafc;cursor:not-allowed;color:var(--xpay-text-soft)" />
+      </label>
+
+      <label class="field">
+        <span>Phone Number <strong style="color:#d9534f">*</strong></span>
+        <input type="tel" name="phone" [(ngModel)]="phone" (input)="onPhoneInput($event)"
+          (keydown)="onPhoneKeyDown($event)" (focus)="onPhoneFocus($event)" placeholder="+251 911000000"
+          autocomplete="tel" inputmode="tel" [class.input-error]="submitted && phoneError" />
+        @if (submitted && phoneError) {
+        <span class="field-error">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+          {{ phoneError }}
+        </span>
+        }
+      </label>
+
+      <!-- Row 3: Create and Confirm Password -->
+      <label class="field">
+        <span>Create Password <strong style="color:#d9534f">*</strong></span>
+        <div style="position:relative">
+          <input [type]="showPassword ? 'text' : 'password'" name="password" [(ngModel)]="password"
+            autocomplete="new-password" placeholder="Min 10 chars" [class.input-error]="submitted && passwordError"
+            style="padding-right: 38px;" />
+          <button type="button" (click)="showPassword = !showPassword" class="password-toggle-btn" tabindex="-1"
+            [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+            @if (showPassword) {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+            } @else {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            }
+          </button>
+        </div>
+        @if (submitted && passwordError) {
+        <span class="field-error">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+          {{ passwordError }}
+        </span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Confirm Password <strong style="color:#d9534f">*</strong></span>
+        <input [type]="showPassword ? 'text' : 'password'" name="confirmPassword" [(ngModel)]="confirmPassword"
+          placeholder="Re-type password" [class.input-error]="submitted && confirmPasswordError" />
+        @if (submitted && confirmPasswordError) {
+        <span class="field-error">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+          {{ confirmPasswordError }}
+        </span>
+        } @else if (confirmPassword && password && password === confirmPassword) {
+        <span class="field-match">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Passwords match
+        </span>
+        }
+      </label>
+
+      @if (password) {
+      <div class="password-feedback-row full">
+        <div class="pw-chips">
+          <span class="pw-chip" [class.ok]="pwMinLength">10+ chars</span>
+          <span class="pw-chip" [class.ok]="pwHasUpper">Uppercase</span>
+          <span class="pw-chip" [class.ok]="pwHasLower">Lowercase</span>
+          <span class="pw-chip" [class.ok]="pwHasDigit">Number</span>
+          <span class="pw-chip" [class.ok]="pwHasSymbol">Special</span>
+        </div>
+      </div>
+      }
+
+      <div class="full" style="margin-top: 6px;">
+        <button class="auth-btn" type="submit" [disabled]="busy">
+          @if (busy) {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            class="spin">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+          <span>Activating Account…</span>
+          } @else {
+          <span>Accept &amp; Join Team</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+          }
+        </button>
+      </div>
+    </form>
+    }
+  </div>
+</div>

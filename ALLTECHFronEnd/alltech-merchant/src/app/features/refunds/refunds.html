@@ -1,0 +1,634 @@
+<div class="page-head">
+  <div>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" style="color:var(--xpay-dark-blue)">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      Refunds
+    </h1>
+  </div>
+  <div class="head-actions">
+    <button class="btn-outline" type="button" (click)="loadRefunds()" [disabled]="isLoading()"
+      title="Refresh refunds from backend">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round"
+        [style.animation]="isLoading() ? 'spin 1s linear infinite' : 'none'">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M8 16H3v5" />
+      </svg>
+      {{ isLoading() ? 'Refreshing…' : 'Refresh' }}
+    </button>
+    @if (canProcessRefunds()) {
+    <button class="btn btn-gold" type="button" (click)="openRequestModal()"
+      title="Initiate a customer refund from a transaction">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+      </svg>
+      Request Refund
+    </button>
+    }
+  </div>
+</div>
+
+<article class="panel" style="padding: 0; overflow: hidden;">
+  <!-- Panel Header & Search Filter Bar -->
+  <header class="panel-head"
+    style="padding: 18px 22px; border-bottom: 1px solid var(--xpay-border); margin: 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          style="color:var(--xpay-dark-blue)">
+          <line x1="8" x2="21" y1="6" y2="6" />
+          <line x1="8" x2="21" y1="12" y2="12" />
+          <line x1="8" x2="21" y1="18" y2="18" />
+          <line x1="3" x2="3.01" y1="6" y2="6" />
+          <line x1="3" x2="3.01" y1="12" y2="12" />
+          <line x1="3" x2="3.01" y1="18" y2="18" />
+        </svg>
+        Refund History
+      </h3>
+      <span class="panel-note"
+        style="font-size: 0.76rem; font-weight: 700; background: #f1f5f9; padding: 4px 10px; border-radius: 9999px;">
+        {{ filteredRefunds().length }} REQUESTS
+      </span>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <div class="search-box-compact" style="max-width: 280px; min-width: 210px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="search" placeholder="Search ID, transaction or reason…" [(ngModel)]="query"
+          (ngModelChange)="onFilterChange()" />
+        @if (query) {
+        <button class="clear-search-btn" type="button" (click)="clearSearch()" title="Clear search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        }
+      </div>
+
+      <select class="filter-select-sm" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+        <option value="ALL">All Statuses</option>
+        <option value="COMPLETED">Completed</option>
+        <option value="PROCESSING">Processing</option>
+        <option value="REJECTED">Rejected</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- Table with Clickable Rows for Status Tracking (Req 3) -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>REFUND ID</th>
+          <th>ORIGINAL TRANSACTION</th>
+          <th>REASON</th>
+          <th>TYPE</th>
+          <th class="num">AMOUNT (ETB)</th>
+          <th>STATUS</th>
+          <th style="width: 130px; text-align: center;">LIFECYCLE</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of filteredRefunds(); track r.id || r.ref) {
+        <tr class="refund-row" (click)="openRefundDetail(r)"
+          title="Click to track refund lifecycle & notification status">
+          <!-- Refund ID -->
+          <td class="mono">
+            <span class="ref-pill">
+              {{ r.ref }}
+              @if (r.isTest) {
+              <span class="test-pill">TEST</span>
+              }
+              <button class="copy-btn" type="button" (click)="copyReference(r.ref, $event)"
+                title="Copy refund reference">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </span>
+          </td>
+
+          <!-- Original Transaction -->
+          <td class="mono">
+            <span class="txn-link">
+              {{ r.original }}
+              <button class="copy-btn" type="button" (click)="copyReference(r.original, $event)"
+                title="Copy original transaction reference">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </span>
+          </td>
+
+          <!-- Reason -->
+          <td>
+            <div style="font-weight: 500; color: var(--xpay-text)">{{ r.reason }}</div>
+            <div class="muted" style="font-size: 0.8rem;">{{ r.customerName }} • {{ r.paymentMethod }}</div>
+          </td>
+
+          <!-- Refund Type -->
+          <td>
+            <span class="badge-type" [class.badge-type-full]="r.refundType === 'FULL'"
+              [class.badge-type-partial]="r.refundType === 'PARTIAL'">
+              {{ r.refundType === 'FULL' ? 'Full' : 'Partial' }}
+            </span>
+          </td>
+
+          <!-- Amount -->
+          <td class="num" style="font-size: 0.95rem; font-weight: 700; color: var(--xpay-navy);">
+            {{ r.amountFormatted }}
+          </td>
+
+          <!-- Status -->
+          <td>
+            <span class="status-pill" [attr.data-status]="r.status">{{ r.status }}</span>
+          </td>
+
+          <!-- Track Status Button (Req 3) -->
+          <td style="text-align: center;">
+            <button class="btn-track-status" type="button" (click)="openRefundDetail(r); $event.stopPropagation()"
+              title="Track full status lifecycle">
+              Track Status
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 56px 20px;">
+            <div style="max-width: 360px; margin: 0 auto; color: var(--xpay-text-soft);">
+              <div
+                style="width: 48px; height: 48px; border-radius: 14px; background: #f1f6fa; color: var(--xpay-gray-blue); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+              </div>
+              <div style="font-weight: 700; color: var(--xpay-navy); font-size: 1.05rem; margin-bottom: 6px;">No refund
+                records found</div>
+              <div style="font-size: 0.85rem; line-height: 1.45; margin-bottom: 16px;">
+                Customer refunds requested via the portal or submitted through the Payment API will appear here.
+              </div>
+              <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                @if (canProcessRefunds()) {
+                <button class="btn btn-gold" type="button" (click)="openRequestModal()">
+                  + Request a Refund
+                </button>
+                }
+                @if (!isTestMode()) {
+                <button class="btn btn-outline" type="button" (click)="switchToTestMode()">
+                  Switch to Test Mode
+                </button>
+                }
+              </div>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</article>
+
+<!-- ============================================================== -->
+<!-- 1) REFUND FORM FROM A TRANSACTION & 2) ELIGIBILITY MODAL       -->
+<!-- ============================================================== -->
+@if (showRequestModal()) {
+<div class="modal-backdrop" (click)="closeRequestModal()"></div>
+
+<div class="modal-dialog modal-dialog-lg" role="dialog" aria-modal="true" aria-labelledby="modal-request-refund-title">
+  <header class="modal-header">
+    <div class="modal-header-icon refund-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M8 16H3v5" />
+      </svg>
+    </div>
+    <div>
+      <h3 id="modal-request-refund-title" class="modal-title">Request Customer Refund</h3>
+      <p class="modal-subtitle">Initiate full or partial reversal against an eligible payment transaction</p>
+    </div>
+    <button class="modal-close-btn" type="button" (click)="closeRequestModal()" aria-label="Cancel refund">
+      ✕
+    </button>
+  </header>
+
+  <div class="modal-body">
+    <!-- 1) Transaction Picker -->
+    <div class="form-group">
+      <label class="form-label" for="txn-select">Select Original Transaction</label>
+      <select id="txn-select" class="form-select" [ngModel]="isManualEntry() ? '__manual__' : selectedTransactionId()"
+        (ngModelChange)="onTransactionSelected($event)">
+        @for (t of availableEligibleTxns(); track t.id) {
+        <option [value]="t.id">
+          {{ t.ref }} • {{ t.customer }} • {{ t.amountFormatted }} ETB
+        </option>
+        }
+        <option value="__manual__">+ Enter custom Transaction Reference / Intent UUID…</option>
+      </select>
+    </div>
+
+    <!-- If manual entry selected -->
+    @if (isManualEntry()) {
+    <div class="form-group">
+      <label class="form-label" for="manual-intent">Payment Intent ID or Transaction Reference</label>
+      <input id="manual-intent" type="text" class="form-input" placeholder="e.g. TXN-104877 or 5d92e10c-..."
+        [(ngModel)]="manualIntentId" />
+    </div>
+    }
+
+    <!-- 2) ELIGIBILITY CRITERIA VERIFICATION (Paid, Inside Window, Within Balance) -->
+    @if (activeTransaction(); as txn) {
+    <div class="eligibility-card" [class.eligibility-pass]="eligibility().isEligible"
+      [class.eligibility-fail]="!eligibility().isEligible">
+      <div class="eligibility-head">
+        <span class="eligibility-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          Refund Eligibility Verification
+        </span>
+        <span class="eligibility-pill" [class.pill-pass]="eligibility().isEligible"
+          [class.pill-fail]="!eligibility().isEligible">
+          {{ eligibility().isEligible ? 'Eligible for Refund' : 'Ineligible' }}
+        </span>
+      </div>
+
+      <div class="eligibility-grid">
+        <!-- 1. Paid Check -->
+        <div class="eligibility-item" [class.check-pass]="eligibility().isPaid"
+          [class.check-fail]="!eligibility().isPaid">
+          <div class="check-icon">
+            @if (eligibility().isPaid) {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            } @else {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            }
+          </div>
+          <div>
+            <div class="check-name">Payment Status</div>
+            <div class="check-desc">{{ eligibility().paidLabel }}</div>
+          </div>
+        </div>
+
+        <!-- 2. Inside Window Check -->
+        <div class="eligibility-item" [class.check-pass]="eligibility().isInsideWindow"
+          [class.check-fail]="!eligibility().isInsideWindow">
+          <div class="check-icon">
+            @if (eligibility().isInsideWindow) {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            } @else {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            }
+          </div>
+          <div>
+            <div class="check-name">90-Day Refund Window</div>
+            <div class="check-desc">{{ eligibility().windowLabel }}</div>
+          </div>
+        </div>
+
+        <!-- 3. Within Balance Check -->
+        <div class="eligibility-item" [class.check-pass]="eligibility().isAmountWithinBalance"
+          [class.check-fail]="!eligibility().isAmountWithinBalance">
+          <div class="check-icon">
+            @if (eligibility().isAmountWithinBalance) {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            } @else {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            }
+          </div>
+          <div>
+            <div class="check-name">Ledger Balance</div>
+            <div class="check-desc">{{ eligibility().balanceLabel }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert if any check fails -->
+      @if (!eligibility().isEligible && eligibility().errors.length > 0) {
+      <div class="eligibility-alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ eligibility().errors[0] }}</span>
+      </div>
+      }
+    </div>
+    }
+
+    <!-- 1) REFUND FORM: FULL / PARTIAL SELECTOR -->
+    <div class="form-group">
+      <label class="form-label">Refund Type</label>
+      <div class="refund-type-toggle">
+        <button type="button" class="type-toggle-btn" [class.active]="refundType() === 'FULL'"
+          (click)="setRefundType('FULL')">
+          Full Refund (100%)
+        </button>
+        <button type="button" class="type-toggle-btn" [class.active]="refundType() === 'PARTIAL'"
+          (click)="setRefundType('PARTIAL')">
+          Partial Refund
+        </button>
+      </div>
+    </div>
+
+    <!-- Refund Amount Field with Segmented Addon (never masks number) -->
+    <div class="form-group">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label class="form-label" for="request-amount-input">Refund Amount (ETB)</label>
+        @if (activeTransaction(); as txn) {
+        <span style="font-size:0.78rem;color:var(--xpay-text-soft);">Max refundable: <strong>{{ txn.amountFormatted }}
+            ETB</strong></span>
+        }
+      </div>
+      <div class="amount-input-group">
+        <span class="currency-addon">ETB</span>
+        <input id="request-amount-input" type="number" class="amount-field-input" min="1" step="0.01"
+          [max]="eligibility().maxRefundableAmount" placeholder="0.00" [(ngModel)]="requestAmount" />
+      </div>
+      <!-- Quick calculation pills for partial -->
+      @if (refundType() === 'PARTIAL') {
+      <div class="quick-pills-row">
+        <button type="button" class="quick-pill" (click)="setRefundPercentage(75)">75%</button>
+        <button type="button" class="quick-pill" (click)="setRefundPercentage(50)">50%</button>
+        <button type="button" class="quick-pill" (click)="setRefundPercentage(25)">25%</button>
+      </div>
+      }
+    </div>
+
+    <!-- 1) Reason Dropdown & Custom Note -->
+    <div class="form-group">
+      <label class="form-label" for="request-reason-select">Reason for Refund</label>
+      <select id="request-reason-select" class="form-select" [(ngModel)]="requestReason">
+        <option value="Customer requested cancellation">Customer requested cancellation</option>
+        <option value="Duplicate payment detected">Duplicate payment detected</option>
+        <option value="Item return">Item return</option>
+        <option value="Defective or unavailable item">Defective or unavailable item</option>
+        <option value="No show — hotel booking">No show — hotel booking</option>
+        <option value="Fraudulent transaction / dispute prevention">Fraudulent transaction / dispute prevention</option>
+        <option value="Other">Other (specify custom reason below)</option>
+      </select>
+    </div>
+
+    @if (requestReason() === 'Other') {
+    <div class="form-group">
+      <label class="form-label" for="request-note">Custom Reason Notes</label>
+      <textarea id="request-note" class="form-textarea" rows="2" placeholder="Specify reason for audit trail…"
+        [(ngModel)]="requestCustomNote"></textarea>
+    </div>
+    }
+
+    <!-- 4) Notification on Result Notice -->
+    <div class="notification-dispatch-note">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0" />
+      </svg>
+      <span><strong>Automated Notification:</strong> Upon confirmation, customer will receive an SMS and Email receipt,
+        and ledger debits will post immediately.</span>
+    </div>
+  </div>
+
+  <footer class="modal-footer">
+    <button class="btn btn-outline" type="button" (click)="closeRequestModal()" [disabled]="isSubmitting()">
+      Cancel
+    </button>
+    <button class="btn btn-refund-confirm" type="button" (click)="submitRefundRequest()"
+      [disabled]="isSubmitting() || !eligibility().isEligible">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        [style.animation]="isSubmitting() ? 'spin 1s linear infinite' : 'none'">
+        @if (isSubmitting()) {
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        } @else {
+        <polyline points="20 6 9 17 4 12"></polyline>
+        }
+      </svg>
+      {{ isSubmitting() ? 'Processing Refund…' : 'Confirm & Submit Refund' }}
+    </button>
+  </footer>
+</div>
+}
+
+<!-- ============================================================== -->
+<!-- 3) TRACK STATUS & 4) NOTIFY ON RESULT DETAIL DRAWER            -->
+<!-- ============================================================== -->
+@if (selectedRefund(); as refund) {
+<div class="drawer-backdrop" (click)="closeRefundDetail()"></div>
+
+<aside class="refund-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-refund-title">
+  <header class="drawer-header">
+    <div class="drawer-header-left">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+        <span class="status-pill" [attr.data-status]="refund.status">{{ refund.status }}</span>
+        <span class="badge-type" [class.badge-type-full]="refund.refundType === 'FULL'"
+          [class.badge-type-partial]="refund.refundType === 'PARTIAL'">
+          {{ refund.refundType === 'FULL' ? 'Full Refund' : 'Partial Refund' }}
+        </span>
+        @if (refund.isTest) {
+        <span class="test-pill">TEST</span>
+        }
+      </div>
+      <h2 id="drawer-refund-title" class="drawer-title">
+        <span>{{ refund.ref }}</span>
+        <button class="copy-btn" type="button" (click)="copyReference(refund.ref)" title="Copy refund reference">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </button>
+      </h2>
+      <div class="drawer-subtitle">Initiated on {{ refund.date }} at {{ refund.time }}</div>
+    </div>
+    <button class="drawer-close-btn" type="button" (click)="closeRefundDetail()" aria-label="Close refund details">
+      ✕
+    </button>
+  </header>
+
+  <div class="drawer-body">
+    <!-- Financial Summary Card -->
+    <section class="drawer-card">
+      <div class="hero-amount-display">
+        <div class="hero-amount-val">{{ refund.amountFormatted }} <small>{{ refund.currency }}</small></div>
+        <div class="hero-amount-label">Reversed Settlement Amount</div>
+      </div>
+
+      <div class="detail-props-list">
+        <div class="detail-prop-row">
+          <span class="detail-prop-label">Original Transaction</span>
+          <span class="detail-prop-val mono">
+            {{ refund.original }}
+            <button class="copy-btn" type="button" (click)="copyReference(refund.original)"
+              title="Copy original transaction reference">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </span>
+        </div>
+        <div class="detail-prop-row">
+          <span class="detail-prop-label">Original Amount</span>
+          <span class="detail-prop-val">ETB {{ refund.originalAmount.toFixed(2) }}</span>
+        </div>
+        <div class="detail-prop-row">
+          <span class="detail-prop-label">Refund Reason</span>
+          <span class="detail-prop-val font-semibold">{{ refund.reason }}</span>
+        </div>
+        <div class="detail-prop-row">
+          <span class="detail-prop-label">Payment Channel</span>
+          <span class="detail-prop-val">{{ refund.paymentMethod }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) TRACK STATUS: STEPPER LIFECYCLE TIMELINE -->
+    <section class="drawer-card">
+      <div class="drawer-card-header">
+        <span class="drawer-card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Status Lifecycle Tracker
+        </span>
+      </div>
+
+      <div class="timeline-stepper">
+        @for (step of refund.timeline; track $index) {
+        <div class="timeline-item" [attr.data-status]="step.status">
+          <div class="timeline-node">
+            @if (step.status === 'completed') {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            } @else if (step.status === 'failed') {
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            } @else if (step.status === 'current') {
+            <span class="pulsing-dot"></span>
+            } @else {
+            <span class="pending-dot"></span>
+            }
+          </div>
+
+          <div class="timeline-content">
+            <div class="timeline-head">
+              <span class="timeline-title">{{ step.title }}</span>
+              <span class="timeline-time">{{ step.timestamp }}</span>
+            </div>
+            <div class="timeline-desc">{{ step.description }}</div>
+          </div>
+        </div>
+        }
+      </div>
+    </section>
+
+    <!-- 4) NOTIFY ON RESULT CARD -->
+    <section class="drawer-card notification-card">
+      <div class="drawer-card-header">
+        <span class="drawer-card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0" />
+          </svg>
+          Customer Notification Result
+        </span>
+        <span class="dispatch-badge">Dispatched</span>
+      </div>
+
+      <div class="notification-dispatch-grid">
+        <!-- SMS Channel -->
+        <div class="notify-channel-box">
+          <div class="notify-channel-head">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path
+                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <span>SMS Gateway</span>
+            <span class="channel-status-pill">Sent</span>
+          </div>
+          <div class="notify-channel-dest">{{ refund.customerPhoneMasked }}</div>
+        </div>
+
+        <!-- Email Channel -->
+        <div class="notify-channel-box">
+          <div class="notify-channel-head">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span>Email Receipt</span>
+            <span class="channel-status-pill">Delivered</span>
+          </div>
+          <div class="notify-channel-dest">{{ refund.customerEmailMasked }}</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+        <button class="btn btn-outline" type="button" (click)="resendNotification(refund)" [disabled]="isResending()"
+          title="Resend SMS & Email notification receipt to customer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            [style.animation]="isResending() ? 'spin 1s linear infinite' : 'none'">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+          </svg>
+          {{ isResending() ? 'Resending…' : 'Resend Receipt Notification' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="drawer-footer">
+    <button class="btn btn-outline" type="button" (click)="closeRefundDetail()" style="width: 100%;">
+      Close Details
+    </button>
+  </footer>
+</aside>
+}
+
+<!-- Floating Toast Notification -->
+@if (toastMessage()) {
+<div class="toast-banner">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"
+    stroke-linejoin="round">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </svg>
+  <span>{{ toastMessage() }}</span>
+</div>
+}

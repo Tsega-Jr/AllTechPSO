@@ -1,0 +1,23 @@
+// Providers screens. Shared layout classes come from styles.scss and ../finance/finance.scss.
+
+.provider-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.muted { color: var(--xpay-text-soft); }
+
+.adapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.adapter { display: grid; gap: 4px; justify-items: start; padding: 10px 12px; border: 1px solid #e4edf3; border-radius: 10px; background: #fbfcfe; }
+.adapter strong { color: var(--xpay-navy); font-size: 13.5px; }
+.adapter .mono { font-size: 12px; color: var(--xpay-dark-blue); }
+.adapter small { color: var(--xpay-text-soft); font-size: 12px; }
+
+.capability-list { list-style: none; margin: 0; padding: 0; }
+.capability-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eef3f7; font-size: 13px; }
+.capability-list li:last-child { border-bottom: 0; }
+.capability-list .extra { color: var(--xpay-text-soft); }
+
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.blocked-note { font-size: 12px; color: var(--xpay-text-soft); }
+
+@media (max-width: 1100px) {
+  .provider-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

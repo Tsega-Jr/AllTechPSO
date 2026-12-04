@@ -1,0 +1,174 @@
+<div class="breadcrumb">
+  <span>Approvals &amp; Workflows</span><span>›</span>
+  <a routerLink="/approvals/policies">Approval Policies</a><span>›</span>
+  <span>Policy</span>
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading policy…</div>
+} @else if (error()) {
+  <div class="alert-box">{{ error() }}</div>
+} @else if (policy(); as p) {
+  <div class="page-head">
+    <div>
+      <h1>{{ p.displayName || actionLabel(p.actionType) }}</h1>
+      <p><span class="mono">{{ p.actionType }}</span> · {{ p.targetModule || 'admin' }} ·
+        <span class="status-pill" [attr.data-status]="p.isActive ? 'active' : 'Cancelled'">{{ p.isActive ? 'active' : 'inactive' }}</span></p>
+    </div>
+    @if (!editing() && canPropose && !isFrozen(p) && !p.pendingChangeApprovalId) {
+      <button class="btn btn-primary btn-sm" type="button" (click)="startEdit()">Propose change</button>
+    }
+  </div>
+
+  @if (isFrozen(p)) {
+    <div class="banner warn">This policy belongs to Merchant Configuration, which is on hold. It is shown for reference and cannot be changed yet.</div>
+  } @else if (p.pendingChangeApprovalId) {
+    <div class="banner">
+      A change to this policy is waiting for approval.
+      <a class="link" [routerLink]="['/approvals', p.pendingChangeApprovalId]">Open the request</a>
+    </div>
+  } @else {
+    <div class="banner">Editing a policy creates an approval request. The values below stay in force until another staff member approves the change.
+      Requests already in flight keep the rules they were created with.</div>
+  }
+
+  <div class="detail-grid">
+    <div class="panel">
+      <div class="panel-head"><h3>{{ editing() ? 'Proposed values' : 'Current rules' }}</h3></div>
+      <div class="panel-body" style="padding-top: 0">
+        @if (!editing()) {
+          <dl class="facts">
+            <div><dt>Who can request</dt><dd>{{ permLabel(p.proposerPermission) }} <span class="mono perm-code">{{ p.proposerPermission }}</span>
+              @if (catalogReady() && !catalog.has(p.proposerPermission)) { <span class="perm-unknown">not in permission catalog</span> }</dd></div>
+            <div><dt>Who can approve</dt><dd>{{ permLabel(p.approverPermission) }} <span class="mono perm-code">{{ p.approverPermission }}</span>
+              @if (catalogReady() && !catalog.has(p.approverPermission)) { <span class="perm-unknown">not in permission catalog</span> }</dd></div>
+            <div><dt>Required approvals</dt><dd>{{ p.requiredApprovals }}</dd></div>
+            <div><dt>Amount threshold</dt><dd>{{ p.amountThresholdMinor !== null ? (p.amountThresholdMinor + ' minor units (' + fmtAmount(p.amountThresholdMinor, 'ETB') + ')') : 'None' }}</dd></div>
+            <div><dt>Expiry</dt><dd>{{ p.expiryHours }} hours</dd></div>
+            <div><dt>Step-up</dt><dd>{{ p.stepUpRequired ? 'Flagged' : 'No' }}</dd></div>
+            <div><dt>Same role</dt><dd>{{ p.forbiddenSameRole ? 'Approver must hold a different role' : 'Allowed' }}</dd></div>
+            <div><dt>Self-approval</dt><dd>Never allowed</dd></div>
+          </dl>
+        } @else {
+          @if (!catalogReady() && catalog.state() !== 'loading') {
+            <div class="banner warn">The permission list couldn't be loaded{{ catalog.state() === 'forbidden' ? ' (you need permissions.view)' : '' }},
+              so codes aren't checked against it. Type them exactly.</div>
+          }
+          <div class="grid-2-fields">
+            <div class="field wide">
+              <label for="pp-proposer">Who can request</label>
+              @if (catalogReady()) {
+                <select id="pp-proposer" [ngModel]="proposer()" (ngModelChange)="proposer.set($event)">
+                  @if (!proposerKnown()) { <option [value]="proposer()">Not in permission catalog: {{ proposer() || '(empty)' }}</option> }
+                  @for (g of catalog.groups(); track g.module) {
+                    <optgroup [label]="g.module">
+                      @for (perm of g.permissions; track perm.id) {
+                        <option [value]="perm.code">{{ perm.description || perm.code }} · {{ perm.code }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+                @if (!proposerKnown()) { <small class="perm-unknown">Nobody can hold this code. Pick one from the list.</small> }
+              } @else {
+                <input id="pp-proposer" [ngModel]="proposer()" (ngModelChange)="proposer.set($event)" />
+              }
+            </div>
+            <div class="field wide">
+              <label for="pp-approver">Who can approve</label>
+              @if (catalogReady()) {
+                <select id="pp-approver" [ngModel]="approver()" (ngModelChange)="approver.set($event)">
+                  @if (!approverKnown()) { <option [value]="approver()">Not in permission catalog: {{ approver() || '(empty)' }}</option> }
+                  @for (g of catalog.groups(); track g.module) {
+                    <optgroup [label]="g.module">
+                      @for (perm of g.permissions; track perm.id) {
+                        <option [value]="perm.code">{{ perm.description || perm.code }} · {{ perm.code }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+                @if (!approverKnown()) { <small class="perm-unknown">Nobody can hold this code. Pick one from the list.</small> }
+              } @else {
+                <input id="pp-approver" [ngModel]="approver()" (ngModelChange)="approver.set($event)" />
+              }
+            </div>
+            <div class="field">
+              <label for="pp-required">Required approvals</label>
+              <input id="pp-required" type="number" min="1" max="5" step="1" [ngModel]="required()" (ngModelChange)="required.set($event)" />
+              @if (requiredValid()) {
+                <small class="hint">At least 1 (maker-checker). The requester can never approve their own request.</small>
+              } @else {
+                <small class="perm-unknown">Must be a whole number from 1 to 5. Every maker-checker policy needs at least 1 approver.</small>
+              }
+            </div>
+            <div class="field">
+              <label for="pp-expiry">Expiry (hours)</label>
+              <input id="pp-expiry" type="number" min="1" max="720" [ngModel]="expiry()" (ngModelChange)="expiry.set($event)" />
+            </div>
+            <div class="field wide">
+              <label for="pp-threshold">Amount threshold (minor units, optional)</label>
+              <input id="pp-threshold" type="number" min="0" placeholder="Above this amount one more approval is required"
+                     [ngModel]="threshold()" (ngModelChange)="threshold.set($event)" />
+            </div>
+          </div>
+          <label class="inline-check"><input type="checkbox" [ngModel]="sameRole()" (ngModelChange)="sameRole.set($event)" /> Approver must hold a different role from the requester</label>
+          <label class="inline-check"><input type="checkbox" [ngModel]="stepUp()" (ngModelChange)="stepUp.set($event)" /> Flag as step-up required</label>
+          <label class="inline-check"><input type="checkbox" [ngModel]="active()" (ngModelChange)="active.set($event)" /> Policy active (inactive policies fall back to one approval from anyone else)</label>
+
+          @if (active()) {
+            <div class="capacity" aria-live="polite">
+              @if (capacityLoading() && !capacity()) {
+                <div class="banner"><span class="spinner"></span> Checking who could approve…</div>
+              } @else if (capacityError(); as err) {
+                <div class="banner warn">Couldn't check who could approve: {{ err }}</div>
+              } @else if (capacity(); as c) {
+                <div class="banner" [class.good]="capacityTone() === 'good'" [class.warn]="capacityTone() === 'warn'"
+                     [class.danger]="capacityTone() === 'danger'" [class.stale]="capacityLoading()">
+                  @if (capacitySummary(); as s) {
+                    {{ s }}
+                  } @else {
+                    <strong>
+                      @switch (c.verdict) {
+                        @case ('blocked') { Nobody could complete these approvals. }
+                        @case ('unknown_permission') { Unknown permission. }
+                        @case ('warning') { Some requests could get stuck. }
+                        @default { Approvers not checked. }
+                      }
+                    </strong>
+                    <ul class="capacity-list">
+                      @for (m of c.messages; track $index) { <li>{{ m }}</li> }
+                    </ul>
+                    @if (c.verdict === 'warning' || c.verdict === 'blocked') {
+                      <small>{{ c.approverCount }} active staff hold the approver permission; {{ c.requesterCount }} can request.</small>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          }
+          <div class="field">
+            <label for="pp-reason">Reason for the change</label>
+            <textarea id="pp-reason" rows="3" placeholder="Required" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          </div>
+          <div class="modal-foot" style="margin-top: 0">
+            <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(false)" [disabled]="busy()">Cancel</button>
+            <button class="btn btn-primary btn-sm" type="button" (click)="submitChange()" [disabled]="!canSubmit()">
+              {{ busy() ? 'Submitting…' : 'Submit change for approval' }}
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>About</h3></div>
+      <div class="panel-body" style="padding-top: 0">
+        <p class="hint" style="margin-top: 0">{{ p.description || 'No description.' }}</p>
+        <dl class="facts">
+          <div><dt>Last changed</dt><dd>{{ p.updatedAtUtc ? fmtDate(p.updatedAtUtc) : 'Seeded default' }}</dd></div>
+          <div><dt>Changed by</dt><dd>{{ p.updatedBy ? 'Staff ' + shortId(p.updatedBy) : '—' }}</dd></div>
+        </dl>
+        <p class="panel-note"><a class="link" routerLink="/approvals/workflows">See this action in Workflow Management</a></p>
+      </div>
+    </div>
+  </div>
+}

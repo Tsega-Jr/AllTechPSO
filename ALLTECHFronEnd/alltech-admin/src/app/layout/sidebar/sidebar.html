@@ -1,0 +1,48 @@
+﻿<aside class="sidebar">
+  <div class="sidebar-header">
+    <a class="brand" href="/">
+      <img src="alltech-logo.svg" alt="ALL-Tech Payment" />
+    </a>
+    <button
+      type="button"
+      class="sidebar-toggle-btn"
+      (click)="layout.toggleSidebar()"
+      title="Hide sidebar"
+      aria-label="Hide sidebar"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <nav class="nav">
+    @for (group of visibleGroups(); track group.title) {
+      <div class="nav-group">
+        <button
+          class="nav-title"
+          type="button"
+          (click)="toggleGroup(group.title)"
+          [attr.aria-expanded]="isOpen(group.title)">
+          <span>{{ group.title }}</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </button>
+        @if (isOpen(group.title)) {
+          <div class="nav-sub">
+            @for (item of group.items; track item.path) {
+              <a class="nav-link"
+                 [routerLink]="item.path"
+                 routerLinkActive="active"
+                 [routerLinkActiveOptions]="{ exact: item.path === '/' || !!item.exact }">
+                <span class="nav-dot"></span>
+                {{ item.label }}
+              </a>
+            }
+          </div>
+        }
+      </div>
+    }
+  </nav>
+</aside>

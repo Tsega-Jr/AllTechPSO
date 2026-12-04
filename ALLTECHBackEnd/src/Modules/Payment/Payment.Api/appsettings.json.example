@@ -1,0 +1,77 @@
+{
+  "ConnectionStrings": {
+    "AllTechPostgres": "Host=<db-host>;Port=<db-port>;Database=<db-name>;Username=<db-user>;Password=<db-password>"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:7070",
+      "http://localhost:7071",
+      "http://localhost:7072",
+      "http://localhost:7073",
+      "https://localhost:7076"
+    ]
+  },
+  "Jwt": {
+    "Issuer": "AllTech-api",
+    "Audience": "AllTech-admin",
+    "TokenSecret": "<your-secret-min-32-chars>",
+    "ExpiryMinutes": 60
+  },
+  "Security": {
+    "MaxLoginAttempts": 5,
+    "LockoutMinutes": 15,
+    "ResetTokenTtlMinutes": 30,
+    "PublicBaseUrl": "https://<your-admin-host>",
+    "EnforceOriginValidation": true
+  },
+  "MockProvider": {
+    "DefaultOutcome": "Succeed",
+    "PendingQueryCount": 0,
+    "SimulatedLatencyMs": 0
+  },
+  "Telebirr": {
+    "AppId": "<telebirr-app-id>",
+    "ShortCode": "<telebirr-short-code>",
+    "PrivateKeyPem": "<AllTech-private-key-pem-for-rsa-sha256-signing>",
+    "PublicKeyPem": "<telebirr-public-key-pem-for-callback-verification>",
+    "CreatePath": "api/toPay",
+    "QueryPath": "api/queryOrder"
+  },
+  "Sms": {
+    "Enabled": false,
+    "ApiUrl": "<sms-gateway-url>",
+    "ApiToken": "<sms-gateway-token>",
+    "SenderName": "<sender-name>",
+    "IdentifierId": "<sender-identifier>"
+  },
+  "Encryption": {
+    "CredentialKey": "<base64-encoded-32-byte-key>"
+  },
+  "Kestrel": {
+    "Limits": {
+      "MaxRequestBodySize": 1048576,
+      "MaxRequestHeaderCount": 60,
+      "MaxRequestHeadersTotalSize": 32768,
+      "MaxRequestLineSize": 8192,
+      "RequestHeadersTimeout": "00:00:15",
+      "KeepAliveTimeout": "00:01:00",
+      "MaxConcurrentConnections": 200,
+      "MaxConcurrentUpgradedConnections": 100,
+      "MinRequestBodyDataRate": {
+        "BytesPerSecond": 240,
+        "GracePeriod": "00:00:05"
+      },
+      "MinResponseDataRate": {
+        "BytesPerSecond": 240,
+        "GracePeriod": "00:00:05"
+      }
+    }
+  },
+  "AllowedHosts": "*",
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}

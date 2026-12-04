@@ -1,0 +1,126 @@
+@if (record(); as p) {
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Financial Operations</span><span class="sep">/</span><a routerLink="/payouts">Payouts</a><span class="sep">/</span><span>Payout</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1 class="mono">{{ shortId(p.id) }}</h1>
+      <p>{{ merchants.name(p.merchantId) }}</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost btn-sm" routerLink="/payouts">Payouts</a>
+      @if (p.requiresComplianceHold) { <app-fin-badge label="On hold" tone="warn" [raw]="true" /> }
+      <app-fin-badge [label]="p.status" />
+    </div>
+  </div>
+
+  @if (banner(); as b) { <div class="banner" [attr.data-tone]="b.tone">{{ b.text }}</div> }
+  @if (steps(); as st) { <app-fin-stepper [steps]="st" [approvalId]="approval()?.id ?? null" /> }
+
+  <div class="fact-grid">
+    <div class="fact"><span>Payout</span><button class="copy-btn" type="button" (click)="copy(p.id)">{{ p.id }}</button></div>
+    <div class="fact"><span>Merchant</span><strong>{{ merchants.name(p.merchantId) }}</strong></div>
+    <div class="fact"><span>Destination</span><strong>{{ humanize(p.destinationType) }} {{ p.maskedBeneficiary || '' }}</strong></div>
+    <div class="fact"><span>Amount</span><strong>{{ money(p.amount, p.currency) }}</strong></div>
+    <div class="fact"><span>Balance at validation</span><strong>{{ money(p.availableBalanceAtValidation, p.currency) }}</strong></div>
+    <div class="fact"><span>Provider reference</span><strong class="mono">{{ p.providerReference || 'Not issued' }}</strong></div>
+    <div class="fact"><span>Compliance hold</span><strong>{{ p.requiresComplianceHold ? 'Yes' : 'No' }}</strong></div>
+    <div class="fact"><span>Approval</span><strong>{{ approvalLabel(approval()) }}</strong></div>
+  </div>
+
+  @if (actionsFor(p); as actions) {
+    @if (actions.length) {
+      <div class="page-actions" style="margin-bottom: 12px">
+        @for (a of actions; track a.actionType) {
+          <button class="btn btn-sm" [class.btn-primary]="a.tone !== 'danger'" [class.btn-danger]="a.tone === 'danger'" type="button"
+                  [disabled]="isPending(a)" (click)="ask(a)">{{ isPending(a) ? 'Waiting for approval' : a.label }}</button>
+        }
+      </div>
+    }
+  }
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h3>Execution attempts</h3></div>
+        <div class="panel-body">
+          @if (attempts() === null) {
+            <div class="skel-row"></div>
+          } @else if (!attempts()!.length) {
+            <p class="side-note">No transfer has been attempted yet.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="proto-table">
+                <thead><tr><th>Attempt</th><th>Status</th><th>Provider reference</th><th>Detail</th><th>At</th></tr></thead>
+                <tbody>
+                  @for (a of attempts(); track a.id) {
+                    <tr>
+                      <td class="mono">{{ shortId(a.id) }}</td>
+                      <td><app-fin-badge [label]="a.status" /></td>
+                      <td class="mono">{{ a.providerReference || '—' }}</td>
+                      <td>{{ a.detail || '—' }}</td>
+                      <td>{{ when(a.atUtc) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Execution events</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (e of timeline(); track $index) {
+              <li><span><strong>{{ humanize(e.event) }}</strong> · {{ humanize(e.status) }}@if (e.detail) {<br /><small>{{ e.detail }}</small>}</span><small>{{ when(e.atUtc) }}</small></li>
+            } @empty { <li>No entries yet.</li> }
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Failure and hold</h3></div>
+        <div class="panel-body">
+          <div class="kv"><span>Hold reason</span><strong>{{ p.holdReason || '—' }}</strong></div>
+          <div class="kv"><span>Failure</span><strong>{{ p.failureReason || 'No failure recorded.' }}</strong></div>
+          @if (p.providerResponse) { <div class="kv"><span>Provider response</span><strong>{{ p.providerResponse }}</strong></div> }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Approval requests</h3></div>
+        <div class="panel-body">
+          <ul class="mini-list">
+            @for (a of history(); track a.id) {
+              <li>
+                <span><a [routerLink]="['/approvals', a.id]">{{ actionLabel(a.actionType) }}</a><br /><small>{{ a.reason }}</small></span>
+                <span><app-fin-badge [label]="approvalLabel(a)" [tone]="approvalTone(a)" [raw]="true" /><br /><small>{{ when(a.requestedAtUtc) }}</small></span>
+              </li>
+            } @empty { <li>No approval has been requested for this payout.</li> }
+          </ul>
+        </div>
+      </section>
+    </div>
+    <aside class="panel"><div class="panel-body">
+      <h3>How to read this</h3>
+      <p class="side-note">Paid means the transfer completed. In transit or Unknown means the provider has not confirmed the outcome; Payment refuses a retry until it is known.</p>
+      <p class="side-note">Hold, release, retry and status checks go through approval. Approving or cancelling a payout is not offered here yet: Payment does not expose those actions to Admin's approval engine.</p>
+      <div class="kv"><span>Created</span><strong>{{ when(p.createdAtUtc) }}</strong></div>
+      <div class="kv"><span>Updated</span><strong>{{ when(p.updatedAtUtc) }}</strong></div>
+    </div></aside>
+  </div>
+} @else if (loading()) {
+  <section class="panel"><div class="panel-body"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div></section>
+} @else if (unavailable()) {
+  <app-owner-unavailable feature="Payout" owner="Payment" />
+} @else {
+  <div class="empty-state"><h2>Payout not found</h2><p>{{ error() || 'Payment has no payout with this id.' }}</p>
+    <p style="margin-top: 14px"><a class="btn btn-ghost btn-sm" routerLink="/payouts">Back to payouts</a></p></div>
+}
+
+@if (pendingAction(); as a) {
+  <app-fee-reason-dialog [title]="a.title" [message]="a.body" [confirmLabel]="a.confirmLabel ?? 'Submit for approval'" [tone]="a.tone ?? 'primary'"
+                         [busy]="submitting()" (confirmed)="submit($event)" (cancelled)="pendingAction.set(null)" />
+}

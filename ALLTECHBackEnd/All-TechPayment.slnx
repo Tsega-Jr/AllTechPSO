@@ -1,0 +1,30 @@
+﻿<Solution>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/AllTech.Shared/AllTech.Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Identity.Api/Identity.Api.csproj" />
+    <Project Path="src/Modules/Identity/Identity.Implementation/Identity.Implementation.csproj" />
+    <Project Path="src/Modules/Identity/Identity.Infrastructure/Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Merchant/">
+    <Project Path="src/Modules/Merchant/Merchant.Api/Merchant.Api.csproj" />
+    <Project Path="src/Modules/Merchant/Merchant.Implementation/Merchant.Implementation.csproj" />
+    <Project Path="src/Modules/Merchant/Merchant.Infrastructure/Merchant.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Payment/">
+    <Project Path="src/Modules/Payment/Payment.Api/Payment.Api.csproj" />
+    <Project Path="src/Modules/Payment/Payment.Implementation/Payment.Implementation.csproj" />
+    <Project Path="src/Modules/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Admin/">
+    <Project Path="src/Modules/Admin/Admin.Api/Admin.Api.csproj" />
+    <Project Path="src/Modules/Admin/Admin.Implementation/Admin.Implementation.csproj" />
+    <Project Path="src/Modules/Admin/Admin.Infrastructure/Admin.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AllTech.Tests.Integration/AllTech.Tests.Integration.csproj" />
+    <Project Path="tests/AllTech.Tests.Provider/AllTech.Tests.Provider.csproj" />
+    <Project Path="tests/AllTech.Tests.Unit/AllTech.Tests.Unit.csproj" />
+  </Folder>
+</Solution>

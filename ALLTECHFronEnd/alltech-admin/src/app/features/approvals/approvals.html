@@ -1,0 +1,118 @@
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><span>Approvals &amp; Workflows</span><span>›</span><span>{{ mine ? 'My Requests' : 'Approval Queue' }}</span></div>
+    <h1>{{ mine ? 'My requests' : 'Approval queue' }}</h1>
+    <p>
+      @if (mine) {
+        Requests you raised. You can cancel a pending request, but someone else must approve it.
+      } @else {
+        Maker-checker decisions. Granting approval dispatches work; it does not by itself mean the owner service succeeded.
+      }
+    </p>
+  </div>
+  <button class="btn btn-ghost btn-sm" type="button" (click)="refresh()">↻ Refresh</button>
+</div>
+
+@if (!mine && kpis().length) {
+  <div class="stat-grid">
+    @for (k of kpis(); track k.key) {
+      <div class="stat-card clickable" [class.selected]="isKpiSelected(k)" (click)="applyKpi(k)" role="button" tabindex="0"
+           (keydown.enter)="applyKpi(k)">
+        <p class="stat-label">{{ k.label }}</p>
+        <p class="stat-value">{{ k.value }}</p>
+      </div>
+    }
+  </div>
+}
+
+<div class="toolbar">
+  <label class="search-box">
+    <input type="search" placeholder="Search action, reason or entity" [ngModel]="search()"
+           (ngModelChange)="search.set($event)" (keydown.enter)="onFilterChange()" />
+  </label>
+  <label class="filter-group">
+    <span>Status</span>
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); executionFilter.set(''); onFilterChange()">
+      <option value="">All statuses</option>
+      @for (s of statuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+    </select>
+  </label>
+  <label class="filter-group">
+    <span>Category</span>
+    <select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event); onFilterChange()">
+      <option value="">All categories</option>
+      @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+    </select>
+  </label>
+  <label class="filter-group">
+    <span>Module</span>
+    <select [ngModel]="moduleFilter()" (ngModelChange)="moduleFilter.set($event); onFilterChange()">
+      <option value="">All modules</option>
+      @for (m of modules; track m) { <option [value]="m">{{ m }}</option> }
+    </select>
+  </label>
+  <label class="filter-group">
+    <span>Priority</span>
+    <select [ngModel]="priorityFilter()" (ngModelChange)="priorityFilter.set($event); onFilterChange()">
+      <option value="">Any priority</option>
+      @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
+    </select>
+  </label>
+  <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Clear</button>
+</div>
+
+@if (error()) { <div class="alert-box">{{ error() }}</div> }
+
+<div class="panel">
+  <div class="table-wrap">
+    @if (loading()) {
+      <div class="loading-row" style="padding: 20px"><span class="spinner"></span> Loading approvals…</div>
+    } @else if (!items()?.items?.length) {
+      <div class="empty-inline">No approval requests match these filters.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Approval</th>
+            <th>Action</th>
+            <th>Module</th>
+            <th>Amount</th>
+            <th>Approvals</th>
+            <th>Status</th>
+            <th>Execution</th>
+            <th>Priority</th>
+            <th>Expires</th>
+            <th>Requested</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of items()!.items; track a.id) {
+            <tr class="row-link" (click)="open(a)">
+              <td class="mono"><a [routerLink]="['/approvals', a.id]" (click)="$event.stopPropagation()">{{ shortId(a.id) }}</a></td>
+              <td>
+                <span class="cell-title">{{ actionLabel(a.actionType) }}</span>
+                <span class="cell-sub">{{ a.targetEntityType }}{{ a.targetEntityId ? ' · ' + shortId(a.targetEntityId) : '' }}{{ isMine(a) ? ' · requested by you' : '' }}</span>
+              </td>
+              <td>{{ a.targetModule }}</td>
+              <td>{{ fmtAmount(a.amountMinor, a.currency) }}</td>
+              <td>{{ a.approvedCount }} / {{ a.requiredApprovals }}</td>
+              <td><span class="status-pill" [attr.data-status]="pillStatus(a.status)">{{ humanize(a.status) }}</span></td>
+              <td><span class="status-pill" [attr.data-status]="pillStatus(a.executionState)">{{ humanize(a.executionState) }}</span></td>
+              <td><span class="status-pill" [attr.data-status]="pillStatus(a.priority)">{{ a.priority }}</span></td>
+              <td class="muted">{{ a.status === 'pending' ? fmtDate(a.expiresAtUtc) : '—' }}</td>
+              <td class="muted">{{ fmtDate(a.requestedAtUtc) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>
+
+@if ((items()?.totalPages ?? 0) > 1) {
+  <div class="pager">
+    <span>Page {{ page() }} of {{ totalPages() }} · {{ items()!.totalCount }} requests</span>
+    <button class="btn btn-ghost btn-xs" type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Previous</button>
+    <button class="btn btn-ghost btn-xs" type="button" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">Next</button>
+  </div>
+}

@@ -1,0 +1,69 @@
+<div class="page-head">
+  <div>
+    <h1>Feature Flags</h1>
+    <p>Platform defaults. Merchant overrides stay on the flag detail in a later pass.</p>
+  </div>
+  @if (canCreate) {
+    <button class="btn btn-gold" type="button" (click)="openCreate()">New flag</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading-row"><span class="spinner"></span> Loading flags…</div>
+} @else if (error()) {
+  <div class="empty-state">
+    <div class="empty-mark">F</div>
+    <h2>Could not load feature flags</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Retry</button>
+  </div>
+} @else {
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>Default</th>
+          <th>Created</th>
+          @if (canEdit) { <th class="num">Actions</th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of items(); track f.id) {
+          <tr>
+            <td class="mono">{{ f.code }}</td>
+            <td>
+              <div class="person-name">{{ f.name }}</div>
+              @if (f.description) { <div class="person-sub">{{ f.description }}</div> }
+            </td>
+            <td><span class="status-pill" [attr.data-status]="f.defaultEnabled ? 'Active' : 'Deactivated'">{{ f.defaultEnabled ? 'On' : 'Off' }}</span></td>
+            <td class="muted">{{ fmtDate(f.createdAtUtc) }}</td>
+            @if (canEdit) {
+              <td class="num">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="toggle(f)">{{ f.defaultEnabled ? 'Disable' : 'Enable' }}</button>
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td colspan="5"><div class="empty-inline">No feature flags.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (modalOpen()) {
+  <div class="scrim" (click)="closeModal()"></div>
+  <div class="modal modal-sm" role="dialog">
+    <div class="modal-head"><h3>New feature flag</h3></div>
+    <div class="field"><span>Code</span><input [value]="code()" (input)="code.set(valueOf($event))" placeholder="checkout.express" /></div>
+    <div class="field"><span>Name</span><input [value]="name()" (input)="name.set(valueOf($event))" placeholder="Express checkout" /></div>
+    <div class="field"><span>Description</span><input [value]="description()" (input)="description.set(valueOf($event))" /></div>
+    <label class="check"><input type="checkbox" [checked]="defaultEnabled()" (change)="defaultEnabled.set(checkedOf($event))" /> Enabled by default</label>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" (click)="closeModal()">Cancel</button>
+      <button class="btn btn-gold" type="button" [disabled]="modalBusy()" (click)="create()">{{ modalBusy() ? 'Saving…' : 'Create' }}</button>
+    </div>
+  </div>
+}

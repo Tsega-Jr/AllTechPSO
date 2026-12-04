@@ -1,0 +1,410 @@
+﻿<div class="page-head">
+  <div>
+    <h1>{{ isMerchantUsers ? 'Merchant Users' : 'Staff Users' }}</h1>
+    <p>{{ isMerchantUsers
+      ? 'Create, manage and secure ALL-Tech Payment merchant user accounts.'
+      : 'Create, manage and secure ALL-Tech Payment staff and other non-merchant accounts.' }}</p>
+  </div>
+  @if (canCreate && !isMerchantUsers) {
+    <button class="btn btn-gold" type="button" (click)="openCreate()">
+      {{ isMerchantUsers ? 'New merchant user' : 'New user' }}
+    </button>
+  }
+</div>
+
+@if (!canView) {
+  <section class="empty">
+    <div class="empty-mark">X</div>
+    <h2>No access</h2>
+    <p>You need the <span class="mono">users.view</span> permission to view users. Ask an administrator for access.</p>
+  </section>
+} @else {
+  <div class="toolbar">
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+      </svg>
+      <input type="search" placeholder="Search by name, phone or email…" [value]="search()" (keyup.enter)="onSearch()" #searchInput (blur)="search.set(searchInput.value)" />
+    </label>
+    <label class="filter">
+      <span>Role</span>
+      <select [value]="roleFilter()" (change)="roleFilter.set(valueOf($event)); onFilterChange()">
+        <option value="">All roles</option>
+        @for (role of roles(); track role.id) {
+          <option [value]="role.id">{{ role.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="filter">
+      <span>Status</span>
+      <select [value]="statusFilter()" (change)="statusFilter.set(valueOf($event)); onFilterChange()">
+        <option value="">All statuses</option>
+        <option value="Active">Active</option>
+        <option value="Pending">Pending</option>
+        <option value="Suspended">Suspended</option>
+        <option value="Deactivated">Deactivated</option>
+      </select>
+    </label>
+    <button class="btn btn-ghost" type="button" (click)="search.set(''); roleFilter.set(''); statusFilter.set(''); onSearch()">Reset</button>
+  </div>
+
+
+
+  @if (loading() && !users()) {
+    <div class="panel table-wrap">
+      <div class="realtime-progress-bar"></div>
+      <div class="table-toolbar skeleton-toolbar">
+        <div class="skeleton sk-select"></div>
+        <div class="realtime-badge">
+          <span class="pulse-dot"></span> Live syncing users…
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Type</th>
+            <th>Roles</th>
+            <th>Status</th>
+            <th>Last login</th>
+            <th>Created</th>
+            <th class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (_ of [1,2,3,4,5,6]; track $index) {
+            <tr class="skeleton-row">
+              <td>
+                <div class="person">
+                  <div class="sk-avatar"></div>
+                  <div style="flex: 1; display: grid; gap: 6px;">
+                    <div class="sk-cell sk-w60"></div>
+                    <div class="sk-cell sk-w40"></div>
+                  </div>
+                </div>
+              </td>
+              <td><div class="sk-pill"></div></td>
+              <td><div class="sk-cell sk-w50"></div></td>
+              <td><div class="sk-pill"></div></td>
+              <td><div class="sk-cell sk-w30"></div></td>
+              <td><div class="sk-cell sk-w30"></div></td>
+              <td class="num"><div class="sk-btn ml-auto"></div></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="panel table-wrap">
+      @if (loading()) {
+        <div class="realtime-progress-bar"></div>
+      }
+      <div class="table-toolbar">
+        <div class="show-entries">
+          <span>Show</span>
+          <select
+            [value]="pageSize()"
+            (change)="onPageSizeChange(valueOf($event))"
+            aria-label="Rows per page">
+            @for (opt of pageSizeOptions; track opt) {
+              <option [value]="opt">{{ opt }}</option>
+            }
+          </select>
+          <span>entries</span>
+        </div>
+        @if (loading()) {
+          <div class="realtime-badge">
+            <span class="pulse-dot"></span> Live updating…
+          </div>
+        }
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Type</th>
+            <th>Roles</th>
+            <th>Status</th>
+            <th>Last login</th>
+            <th>Created</th>
+            <th class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users()?.items ?? []; track user.id) {
+            <tr>
+              <td>
+                <div class="person">
+                  <span class="avatar">{{ initials(user.fullName) }}</span>
+                  <div>
+                    <div class="person-name">{{ user.fullName }}</div>
+                    <div class="mono person-mail">{{ user.phone }}{{ user.email ? ' · ' + user.email : '' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="type-badge" [attr.data-type]="user.type">{{ user.type }}</span></td>
+              <td>
+                <div class="chips">
+                  @for (role of roleNames(user.roleIds); track role) {
+                    <span class="chips-item">{{ role }}</span>
+                  }
+                </div>
+              </td>
+              <td><span class="status-pill" [attr.data-status]="user.status">{{ user.status }}</span></td>
+              <td class="muted">{{ fmtDate(user.lastLoginAtUtc) }}</td>
+              <td class="muted">{{ fmtDate(user.createdAtUtc) }}</td>
+              <td class="num row-actions">
+                <button class="icon-btn" type="button" title="View" (click)="openView(user)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                @if (canEdit) {
+                  <button class="icon-btn" type="button" title="Edit" (click)="openEdit(user)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                }
+                @if (canDelete) {
+                  <button class="icon-btn danger" type="button" title="Delete" (click)="requestDelete(user)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">
+                <div class="empty-inline">No users match the current filters.</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (totalCount() > 0) {
+        <div class="table-footer">
+          <span class="range-label">
+            Showing <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> of <strong>{{ totalCount() }}</strong> {{ totalCount() === 1 ? 'user' : 'users' }}
+          </span>
+
+          <nav class="pagination" aria-label="Users pagination">
+            <button
+              class="page-btn nav-btn"
+              type="button"
+              [disabled]="page() === 1"
+              (click)="prevPage()"
+              aria-label="Previous page">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+
+            @for (p of pageNumbers(); track $index) {
+              @if (p === '…') {
+                <span class="page-ellipsis">…</span>
+              } @else {
+                <button
+                  class="page-btn"
+                  type="button"
+                  [class.active]="p === page()"
+                  (click)="goToPage(p)"
+                  [attr.aria-current]="p === page() ? 'page' : null"
+                  [attr.aria-label]="'Page ' + p">
+                  {{ p }}
+                </button>
+              }
+            }
+
+            <button
+              class="page-btn nav-btn"
+              type="button"
+              [disabled]="page() === totalPages()"
+              (click)="nextPage()"
+              aria-label="Next page">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </nav>
+        </div>
+      }
+    </div>
+  }
+}
+
+@if (detailOpen()) {
+  <div class="scrim" (click)="closeView()"></div>
+  <aside class="drawer">
+    <div class="drawer-head">
+      <div>
+        <h3>{{ detail()?.fullName }}</h3>
+        <p class="mono">{{ detail()?.phone }}{{ detail()?.email ? ' · ' + detail()?.email : '' }}</p>
+      </div>
+      <button class="icon-btn" type="button" title="Close" (click)="closeView()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    @if (detailLoading()) {
+      <p class="hint">Loading…</p>
+    } @else if (detail()) {
+
+
+      <dl class="facts">
+        <div><dt>Type</dt><dd><span class="type-badge" [attr.data-type]="detail()?.type">{{ detail()?.type }}</span></dd></div>
+        <div><dt>Status</dt><dd><span class="status-pill" [attr.data-status]="detail()?.status">{{ detail()?.status }}</span></dd></div>
+        <div><dt>Created</dt><dd>{{ fmtDate(detail()?.createdAtUtc ?? null) }}</dd></div>
+        <div><dt>Last login</dt><dd>{{ fmtDate(detail()?.lastLoginAtUtc ?? null) }}</dd></div>
+        <div><dt>Two-factor</dt><dd><span class="status-pill" [attr.data-status]="detail()?.mfaEnabled ? 'Active' : 'Deactivated'">{{ detail()?.mfaEnabled ? 'On' : 'Off' }}</span></dd></div>
+        <div><dt>Last IP</dt><dd class="mono">{{ detail()?.lastLoginIp ?? '—' }}</dd></div>
+        <div><dt>Internal id</dt><dd class="mono small">{{ detail()?.id }}</dd></div>
+      </dl>
+
+      <div class="section">
+        <h4>Roles</h4>
+        @if (canManageRoles) {
+          <div class="check-list">
+            @for (role of roles(); track role.id) {
+              <label class="check">
+                <input type="checkbox" [checked]="selectedRoleIds().includes(role.id)" (change)="toggleDetailRole(role.id)" />
+                <span>
+                  <strong>{{ role.name }}</strong>
+                  <small>{{ role.description }}</small>
+                </span>
+              </label>
+            }
+          </div>
+          <button class="btn btn-gold btn-sm" type="button" [disabled]="!detailRoleTouched()" (click)="saveDetailRoles()">Save roles</button>
+        } @else {
+          <div class="chips">
+            @for (role of detail()?.roles ?? []; track role.id) {
+              <span class="chips-item">{{ role.name }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="section">
+        <h4>Effective permissions ({{ detail()?.permissions?.length ?? 0 }})</h4>
+        <div class="perms">
+          @for (permission of detail()?.permissions ?? []; track permission) {
+            <span class="mono perm">{{ permission }}</span>
+          }
+        </div>
+      </div>
+
+      @if (canReset) {
+        <div class="section">
+          <h4>Reset password</h4>
+          @if (passwordHint()) {
+            <p class="hint">{{ passwordHint() }}</p>
+          }
+          <label class="field">
+            <span>New password</span>
+            <input type="password" [value]="resetPassword()" (input)="resetPassword.set(valueOf($event))" placeholder="Min 10 chars, upper/lower/digit/symbol" />
+          </label>
+          <button class="btn btn-gold btn-sm" type="button" [disabled]="!resetPassword()" (click)="saveResetPassword()">Reset password</button>
+        </div>
+      }
+
+      @if (canReset && detail()?.mfaEnabled && detail()?.id !== currentUserId()) {
+        <div class="section">
+          <h4>Two-factor authentication</h4>
+          <p class="hint">Use this when the user has lost their phone and their recovery codes. They will set it up again at their next login.</p>
+          <button class="btn btn-ghost btn-sm" type="button" [disabled]="detailLoading()" (click)="resetMfa()">Reset two-factor</button>
+        </div>
+      }
+
+      <div class="drawer-foot">
+        @if (canDelete) {
+          <button class="btn btn-danger" type="button" (click)="requestDelete(detail()!)">Delete user</button>
+        }
+      </div>
+    }
+  </aside>
+}
+
+@if (modalOpen()) {
+  <div class="scrim" (click)="closeModal()"></div>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>{{ editingUser() ? 'Edit user' : 'New user' }}</h3>
+      <button class="icon-btn" type="button" title="Close" (click)="closeModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+
+    <form (submit)="$event.preventDefault(); submitModal()">
+      <div class="grid-2-fields">
+        <label class="field">
+          <span>Full name</span>
+          <input type="text" [value]="form().fullName" (input)="setFormField('fullName', valueOf($event))" required />
+        </label>
+        <label class="field">
+          <span>Phone number</span>
+          <input type="tel" [value]="form().phone" (input)="setFormField('phone', valueOf($event))" required />
+        </label>
+        <label class="field">
+          <span>Email (optional)</span>
+          <input type="email" [value]="form().email" (input)="setFormField('email', valueOf($event))" />
+        </label>
+        <label class="field">
+          <span>Type</span>
+          <select [value]="form().type" [disabled]="typeLocked()" (change)="setFormField('type', valueOf($event))">
+            @for (type of typeOptions(); track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select [value]="form().status" (change)="setFormField('status', valueOf($event))">
+            <option value="Pending">Pending</option>
+            <option value="Active">Active</option>
+            <option value="Suspended">Suspended</option>
+            <option value="Deactivated">Deactivated</option>
+          </select>
+        </label>
+        @if (!editingUser()) {
+          <label class="field wide">
+            <span>Password</span>
+            <input type="password" [value]="form().password" (input)="setFormField('password', valueOf($event))" placeholder="e.g. MyP@ssw0rd!" required />
+            <small class="field-hint">Min 10 characters · uppercase · lowercase · digit · symbol (e.g. !&#64;#$)</small>
+          </label>
+        }
+      </div>
+
+      <div class="field">
+        <span>Roles</span>
+        <div class="check-list">
+          @for (role of roles(); track role.id) {
+            <label class="check">
+              <input type="checkbox" [checked]="form().roleIds.includes(role.id)" (change)="toggleFormRole(role.id)" />
+              <span>
+                <strong>{{ role.name }}</strong>
+                <small>{{ role.description }}</small>
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" (click)="closeModal()">Cancel</button>
+        <button class="btn btn-gold" type="submit" [disabled]="modalBusy()">{{ modalBusy() ? 'Saving…' : editingUser() ? 'Save changes' : 'Create user' }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (confirmDelete(); as user) {
+  <div class="scrim"></div>
+  <div class="modal modal-sm" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Delete user</h3>
+    </div>
+    <p class="confirm-text">
+      Permanently delete <strong>{{ user.fullName }}</strong> (<span class="mono">{{ user.phone }}</span>)? This cannot be undone.
+    </p>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" [disabled]="deleteBusy()" (click)="cancelDelete()">Cancel</button>
+      <button class="btn btn-danger" type="button" [disabled]="deleteBusy()" (click)="confirmDeleteUser()">{{ deleteBusy() ? 'Deleting…' : 'Delete' }}</button>
+    </div>
+  </div>
+}

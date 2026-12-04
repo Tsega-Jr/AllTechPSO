@@ -1,0 +1,24 @@
+{
+  "name": "xpaygetway",
+  "version": "1.0.0",
+  "description": "XPay gives Ethiopian merchants **one API** to accept payments from every major provider — Telebirr, M-PESA, CBE Birr, commercial banks and cards. We hide the provider complexity; the merchant just gets paid.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Xpay-Fainancial-Technology/Xpay.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Xpay-Fainancial-Technology/Xpay/issues"
+  },
+  "homepage": "https://github.com/Xpay-Fainancial-Technology/Xpay#readme"
+}

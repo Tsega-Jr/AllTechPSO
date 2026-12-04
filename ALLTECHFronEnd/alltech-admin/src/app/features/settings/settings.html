@@ -1,0 +1,110 @@
+<div class="page-head">
+  <div><h1>System Settings</h1><p>Platform-wide configuration. Sensitive settings require vault access.</p></div>
+  @if (canUpdate) {
+    <button class="btn btn-gold btn-sm" type="button" (click)="openAdd()">Add setting</button>
+  }
+</div>
+
+
+<div class="settings-layout">
+  <nav class="settings-nav panel">
+    @for (m of modules; track m) {
+      <button class="settings-nav-item" [class.active]="activeModule() === m" type="button" (click)="activeModule.set(m)">{{ m }}</button>
+    }
+  </nav>
+
+  <div class="settings-content">
+    @if (loading()) {
+      <div class="loading-row"><span class="spinner"></span> Loading settings…</div>
+    } @else {
+      @for (s of filtered(); track s.key) {
+        <div class="setting-row panel panel-body">
+          <div class="setting-info">
+            <div class="setting-key mono">{{ s.key }}</div>
+            <div class="setting-desc">{{ s.description }}</div>
+            <div class="setting-meta muted">Last updated: {{ fmtDate(s.updatedAtUtc) }}</div>
+          </div>
+          <div class="setting-value-area">
+            @if (editKey() === s.key) {
+              <input
+                class="setting-input"
+                type="text"
+                [value]="editValue()"
+                (input)="editValue.set(valueOf($event))"
+                [placeholder]="s.isSensitive ? 'Leave blank to keep current value' : ''" />
+              <label class="sensitive-toggle">
+                <input type="checkbox" [checked]="editSensitive()" (change)="editSensitive.set(checkedOf($event))" />
+                Sensitive
+              </label>
+              <div class="setting-actions">
+                <button class="btn btn-gold btn-sm" type="button" [disabled]="saveBusy()" (click)="save()">{{ saveBusy() ? 'Saving…' : 'Save' }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">Cancel</button>
+              </div>
+            } @else {
+              <div class="setting-current">
+                @if (s.isSensitive) {
+                  <span class="mono muted">••••••••••••</span>
+                  <span class="sensitive-badge">Sensitive</span>
+                } @else {
+                  <span class="mono">{{ s.value }}</span>
+                }
+              </div>
+              @if (canUpdate) {
+                <button class="icon-btn" type="button" title="Edit" (click)="startEdit(s)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                </button>
+              }
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-inline">No settings in this category.</div>
+      }
+    }
+  </div>
+</div>
+
+@if (addOpen()) {
+  <div class="scrim" (click)="closeAdd()"></div>
+  <div class="modal modal-sm" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Add setting</h3>
+      <button class="icon-btn" type="button" [disabled]="addBusy()" (click)="closeAdd()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <p class="muted add-setting-note">Creates a new key. Seeded keys stay as platform defaults.</p>
+    <div class="add-setting-grid">
+      <label class="field">
+        <span>Key</span>
+        <input type="text" [value]="addKey()" (input)="addKey.set(valueOf($event))" placeholder="audit.retention_days" />
+      </label>
+      <label class="field">
+        <span>Module</span>
+        <select [value]="addModule()" (change)="addModule.set(valueOf($event))">
+          @for (m of modules; track m) {
+            <option [value]="m">{{ m }}</option>
+          }
+        </select>
+      </label>
+      <label class="field field-wide">
+        <span>Value</span>
+        <input type="text" [value]="addValue()" (input)="addValue.set(valueOf($event))" placeholder="90" />
+      </label>
+      <label class="field field-wide">
+        <span>Description</span>
+        <input type="text" [value]="addDescription()" (input)="addDescription.set(valueOf($event))" placeholder="Optional description" />
+      </label>
+      <label class="sensitive-toggle field-wide">
+        <input type="checkbox" [checked]="addSensitive()" (change)="addSensitive.set(checkedOf($event))" />
+        Sensitive (value is masked for staff)
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" type="button" [disabled]="addBusy()" (click)="closeAdd()">Cancel</button>
+      <button class="btn btn-gold btn-sm" type="button" [disabled]="addBusy()" (click)="add()">
+        {{ addBusy() ? 'Saving…' : 'Add setting' }}
+      </button>
+    </div>
+  </div>
+}

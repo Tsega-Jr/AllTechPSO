@@ -1,0 +1,608 @@
+<div class="payouts-page">
+  <!-- Page Header -->
+  <div class="page-head">
+    <div class="head-title-group">
+      <h1>Payouts</h1>
+      <div class="balance-badge" title="Current balance available for payout disbursement">
+        <span class="balance-badge-dot"></span>
+        <span class="balance-badge-label">Available:</span>
+        <span class="balance-badge-val">ETB {{ availableBalance() | number:'1.2-2' }}</span>
+      </div>
+    </div>
+
+    <div class="head-actions">
+      <button class="btn btn-outline" type="button" (click)="loadPayouts()" [disabled]="isLoading()"
+        title="Refresh payout history from backend">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          [class.spin]="isLoading()">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+          <path d="M16 21h5v-5" />
+        </svg>
+        Refresh
+      </button>
+
+      <button class="btn btn-outline" type="button" (click)="exportCsv()" title="Export payouts to CSV">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        Export CSV
+      </button>
+
+      @if (canRequestPayout()) {
+      <button class="btn btn-gold" type="button" (click)="openRequestModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        Request Payout
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Payout History Table Panel -->
+  <article class="panel">
+    <header class="panel-head">
+      <h3>Payout History &amp; Disbursements</h3>
+      <span class="panel-note">{{ totalItems() }} {{ totalItems() === 1 ? 'Payout' : 'Payouts' }}</span>
+    </header>
+
+    <!-- Toolbar Filters -->
+    <div class="filter-toolbar">
+      <div class="toolbar-left">
+        <!-- Search -->
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input type="search" placeholder="Search reference, bank, account..." [(ngModel)]="searchQuery"
+            (ngModelChange)="onFilterChange()" />
+          @if (searchQuery) {
+          <button class="clear-search-btn" type="button" (click)="clearSearch()" title="Clear search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          }
+        </div>
+
+        <!-- Status Filter -->
+        <select class="select-filter" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+          <option value="ALL">All Statuses</option>
+          <option value="PAID">Paid / Completed</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="PENDING">Pending</option>
+          <option value="FAILED">Failed</option>
+          <option value="CANCELED">Canceled</option>
+        </select>
+
+        <!-- Date Filter Toggle Button (Like Former) -->
+        <button class="advanced-toggle-btn" type="button" [class.active]="showDateFilter || hasActiveDateFilter()"
+          (click)="toggleDateFilter()" title="Filter by date range">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>{{ dateFilterLabel() }}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            [style.transform]="showDateFilter ? 'rotate(180deg)' : 'rotate(0deg)'" style="transition:transform 0.2s">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        <!-- Opens To The Right Side When Clicking -->
+        @if (showDateFilter) {
+        <div class="inline-date-panel">
+          @if (!isCustomDateRangeMode) {
+          <!-- Presets Mode: Simple word "Date range" at the end -->
+          <div class="preset-pills">
+            <button type="button" class="preset-pill" [class.active]="activeDatePreset === 'all'"
+              (click)="setDatePreset('all')">All time</button>
+            <button type="button" class="preset-pill" [class.active]="activeDatePreset === 'today'"
+              (click)="setDatePreset('today')">Today</button>
+            <button type="button" class="preset-pill" [class.active]="activeDatePreset === 'yesterday'"
+              (click)="setDatePreset('yesterday')">Yesterday</button>
+            <button type="button" class="preset-pill" [class.active]="activeDatePreset === '7d'"
+              (click)="setDatePreset('7d')">Last 7 days</button>
+            <button type="button" class="preset-pill" [class.active]="activeDatePreset === '30d'"
+              (click)="setDatePreset('30d')">Last 30 days</button>
+            <button type="button" class="preset-pill" [class.active]="activeDatePreset === 'this_month'"
+              (click)="setDatePreset('this_month')">This month</button>
+            <button type="button" class="preset-pill date-range-pill" [class.active]="activeDatePreset === 'custom'"
+              (click)="openCustomDateRange()" title="Pick custom date range">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span>Date range</span>
+            </button>
+          </div>
+          } @else {
+          <!-- Date Range Picker Mode: Hides presets and shows date picker with back button -->
+          <div class="custom-date-picker-wrap">
+            <button type="button" class="btn-back-presets" (click)="backToPresets()" title="Back to presets">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Presets</span>
+            </button>
+
+            <div class="date-range-box" [class.has-range]="dateFrom || dateTo">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <input type="date" class="compact-date-input" [(ngModel)]="dateFrom"
+                (ngModelChange)="onCustomDateChange()" title="From date" />
+              <span class="range-sep">to</span>
+              <input type="date" class="compact-date-input" [(ngModel)]="dateTo" (ngModelChange)="onCustomDateChange()"
+                title="To date" />
+              @if (dateFrom || dateTo) {
+              <button class="clear-date-btn" type="button" (click)="clearDateFilter()"
+                title="Clear dates">&times;</button>
+              }
+            </div>
+          </div>
+          }
+
+          <button class="btn-close-inline-filter" type="button" (click)="closeDateFilter()" title="Close date filter">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        }
+
+        @if (hasActiveFilters()) {
+        <button class="btn-reset" type="button" (click)="resetAllFilters()" title="Reset all filters">
+          Reset
+        </button>
+        }
+      </div>
+    </div>
+
+    <!-- Table Container -->
+    <div class="table-wrap">
+      <table class="payout-table">
+        <thead>
+          <tr>
+            <th (click)="toggleSort('ref')" class="sortable">
+              <span>Payout Reference</span>
+              @if (sortColumn === 'ref') {
+                <span class="sort-icon">{{ sortDirection === 'asc' ? '↑' : '↓' }}</span>
+              }
+            </th>
+            <th (click)="toggleSort('amount')" class="sortable num">
+              <span>Amount (ETB)</span>
+              @if (sortColumn === 'amount') {
+                <span class="sort-icon">{{ sortDirection === 'asc' ? '↑' : '↓' }}</span>
+              }
+            </th>
+            <th>Destination Account</th>
+            <th (click)="toggleSort('status')" class="sortable">
+              <span>Status</span>
+              @if (sortColumn === 'status') {
+                <span class="sort-icon">{{ sortDirection === 'asc' ? '↑' : '↓' }}</span>
+              }
+            </th>
+            <th (click)="toggleSort('date')" class="sortable">
+              <span>Initiated Date</span>
+              @if (sortColumn === 'date') {
+                <span class="sort-icon">{{ sortDirection === 'asc' ? '↑' : '↓' }}</span>
+              }
+            </th>
+            <th>Bank Reference / UTR</th>
+            <th style="text-align:right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoading()) {
+          <tr>
+            <td colspan="7" style="padding:48px 20px;text-align:center">
+              <div style="display:flex;align-items:center;justify-content:center;gap:10px;color:var(--xpay-text-soft)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                  class="spin" style="color:var(--xpay-bright-blue)">
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                </svg>
+                <span>Loading live payout history…</span>
+              </div>
+            </td>
+          </tr>
+          } @else {
+          @for (p of paginatedPayouts(); track p.id) {
+          <tr class="clickable-row" (click)="openDetail(p)">
+            <!-- Reference -->
+            <td class="mono">
+              <span class="ref-pill">
+                {{ p.ref }}
+                @if (p.isTest) {
+                <span class="test-pill">TEST</span>
+                }
+                <button class="copy-btn" type="button" (click)="copyText(p.ref, $event)" title="Copy reference">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                </button>
+              </span>
+            </td>
+
+            <!-- Amount -->
+            <td class="num font-bold">
+              <span>ETB {{ p.amount | number:'1.2-2' }}</span>
+            </td>
+
+            <!-- Destination -->
+            <td>
+              <div style="font-weight:600;color:var(--xpay-navy);">{{ p.destinationBank }}</div>
+              <div class="muted" style="font-size:0.78rem;">{{ p.destinationAccount }} ({{ p.accountHolder }})</div>
+            </td>
+
+            <!-- Status -->
+            <td>
+              <span class="status-pill" [attr.data-status]="p.status">{{ p.status }}</span>
+            </td>
+
+            <!-- Initiated Date -->
+            <td>
+              <span class="date-text">{{ p.initiatedAt }}</span>
+            </td>
+
+            <!-- Bank Ref -->
+            <td class="mono muted">
+              <span>{{ p.bankRef }}</span>
+            </td>
+
+            <!-- Actions -->
+            <td style="text-align:right">
+              <button class="btn btn-ghost" type="button" (click)="openDetail(p); $event.stopPropagation()"
+                title="View full payout details">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="7" class="empty-state-cell">
+              <div class="empty-state">
+                <div class="empty-icon-wrap">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                </div>
+                <h4>No payouts found</h4>
+                <p>Settlement and payout records will appear here.</p>
+                @if (hasActiveFilters()) {
+                <button class="btn btn-outline" type="button" (click)="resetAllFilters()" style="margin-top: 14px;">
+                  Reset filters
+                </button>
+                } @else {
+                <div class="empty-state-actions">
+                  <button class="btn btn-gold" type="button" (click)="openRequestModal()">
+                    + Request Payout
+                  </button>
+                  @if (!isTestMode()) {
+                  <button class="btn btn-outline" type="button" (click)="switchToTestMode()">
+                    Switch to Test Mode
+                  </button>
+                  }
+                </div>
+                }
+              </div>
+            </td>
+          </tr>
+          }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    @if (totalItems() > 0) {
+    <div class="pagination-bar">
+      <div class="page-info">
+        Showing <strong>{{ startItemIndex() }}</strong> &ndash; <strong>{{ endItemIndex() }}</strong> of
+        <strong>{{ totalItems() }}</strong> payouts
+      </div>
+
+      <div class="page-controls">
+        <button class="page-btn" type="button" (click)="prevPage()" [disabled]="currentPage === 1"
+          title="Previous page">
+          &lsaquo;
+        </button>
+
+        @for (p of pageNumbers(); track $index) {
+        @if (p === '...') {
+        <span class="page-ellipsis">&hellip;</span>
+        } @else {
+        <button class="page-btn" type="button" [class.active]="p === currentPage" (click)="goToPage(p)">
+          {{ p }}
+        </button>
+        }
+        }
+
+        <button class="page-btn" type="button" (click)="nextPage()" [disabled]="currentPage === totalPages()"
+          title="Next page">
+          &rsaquo;
+        </button>
+      </div>
+
+      <div class="page-size-selector">
+        <span>Rows:</span>
+        <select [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)">
+          @for (opt of pageSizeOptions; track opt) {
+          <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    }
+  </article>
+
+  <!-- Slide-Over Payout Detail Drawer -->
+  @if (selectedPayout(); as payout) {
+  <div class="drawer-backdrop" (click)="closeDetail()"></div>
+
+  <aside class="detail-drawer" role="dialog" aria-modal="true">
+    <header class="drawer-header">
+      <div class="drawer-header-left">
+        <div class="drawer-badge-row">
+          <span class="status-pill" [attr.data-status]="payout.status">{{ payout.status }}</span>
+          @if (payout.isTest) {
+          <span class="test-pill">TEST MODE</span>
+          }
+        </div>
+        <h2 class="drawer-title">
+          <span>{{ payout.ref }}</span>
+          <button class="copy-btn" type="button" (click)="copyText(payout.ref)" title="Copy payout reference">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+          </button>
+        </h2>
+        <div class="drawer-subtitle">
+          Requested on {{ payout.initiatedAt }}
+        </div>
+      </div>
+      <button class="drawer-close-btn" type="button" (click)="closeDetail()" aria-label="Close details">&times;</button>
+    </header>
+
+    <div class="drawer-body">
+      <!-- 1. Hero Amount Display -->
+      <section class="drawer-card">
+        <div class="drawer-card-header">
+          <span class="drawer-card-title">Disbursement Summary</span>
+          <span class="drawer-card-tag">{{ payout.currency }}</span>
+        </div>
+
+        <div class="hero-amount-display">
+          <div class="hero-amount-val">ETB {{ payout.amount | number:'1.2-2' }}</div>
+          <div class="hero-amount-label">Net Payout Transferred</div>
+        </div>
+
+        <div class="financial-metrics-grid">
+          <div class="f-metric">
+            <div class="f-metric-label">Gross Amount</div>
+            <div class="f-metric-val">ETB {{ payout.amount | number:'1.2-2' }}</div>
+          </div>
+          <div class="f-metric">
+            <div class="f-metric-label">Transfer Fee</div>
+            <div class="f-metric-val fee-val">ETB 0.00</div>
+          </div>
+          <div class="f-metric highlight">
+            <div class="f-metric-label">Net Disbursed</div>
+            <div class="f-metric-val net-val">ETB {{ payout.amount | number:'1.2-2' }}</div>
+          </div>
+        </div>
+
+        <div class="detail-props-list">
+          <div class="detail-prop-row">
+            <span class="detail-prop-label">Destination Bank</span>
+            <span class="detail-prop-val font-semibold">{{ payout.destinationBank }}</span>
+          </div>
+          <div class="detail-prop-row">
+            <span class="detail-prop-label">Account Number</span>
+            <span class="detail-prop-val mono">{{ payout.destinationAccount }}</span>
+          </div>
+          <div class="detail-prop-row">
+            <span class="detail-prop-label">Account Holder</span>
+            <span class="detail-prop-val">{{ payout.accountHolder }}</span>
+          </div>
+          <div class="detail-prop-row">
+            <span class="detail-prop-label">Bank Reference / UTR</span>
+            <span class="detail-prop-val mono">
+              {{ payout.bankRef }}
+              <button class="copy-btn" type="button" (click)="copyText(payout.bankRef)" title="Copy bank reference">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              </button>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Status Lifecycle Timeline -->
+      <section class="drawer-card">
+        <div class="drawer-card-header">
+          <span class="drawer-card-title">Disbursement Timeline</span>
+        </div>
+
+        <div class="timeline-stepper">
+          <div class="timeline-item completed">
+            <div class="timeline-node">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <span class="timeline-title">Payout Requested</span>
+                <span class="timeline-time">{{ payout.initiatedAt }}</span>
+              </div>
+              <div class="timeline-desc">Disbursement initiated via automated merchant schedule.</div>
+            </div>
+          </div>
+
+          <div class="timeline-item completed">
+            <div class="timeline-node">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <span class="timeline-title">Account Verified</span>
+                <span class="timeline-time">Processed</span>
+              </div>
+              <div class="timeline-desc">Bank account ownership and IFSC verified by ACH gateway.</div>
+            </div>
+          </div>
+
+          <div class="timeline-item" [class.completed]="payout.status === 'PAID'">
+            <div class="timeline-node">
+              @if (payout.status === 'PAID') {
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              } @else {
+              <span class="pulsing-dot"></span>
+              }
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <span class="timeline-title">{{ payout.status === 'PAID' ? 'Settled to Bank Account' : 'In Clearing'
+                  }}</span>
+                <span class="timeline-time">{{ payout.disbursedAt }}</span>
+              </div>
+              <div class="timeline-desc">
+                {{ payout.status === 'PAID' ? 'Funds successfully credited to merchant commercial account.' :
+                'Transferred to National Switch / RTGS settlement rails.' }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="drawer-footer">
+      <button class="btn btn-outline" type="button" (click)="closeDetail()">Close</button>
+    </footer>
+  </aside>
+  }
+
+  <!-- Request Payout Modal Dialog -->
+  @if (isRequestModalOpen()) {
+  <div class="modal-backdrop" (click)="closeRequestModal()"></div>
+
+  <div class="modal-dialog" role="dialog" aria-modal="true">
+    <header class="modal-header">
+      <div class="modal-header-icon gold-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Request Payout Disbursement</h3>
+        <p class="modal-subtitle">Transfer available balance directly to your settlement bank account.</p>
+      </div>
+      <button class="modal-close-btn" type="button" (click)="closeRequestModal()" aria-label="Cancel">&times;</button>
+    </header>
+
+    <div class="modal-body">
+      <!-- Destination Account Ribbon -->
+      <div class="dest-preview-box">
+        <div class="dest-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 21h18" />
+            <path d="M3 10h18" />
+            <path d="M5 6l7-3 7 3" />
+            <path d="M4 10v11" />
+            <path d="M20 10v11" />
+          </svg>
+        </div>
+        <div class="dest-info">
+          <div class="dest-name">{{ settlementAccount()?.providerName || settlementAccount()?.bankName ||
+            settlementAccount()?.providerCode || 'Commercial Bank of Ethiopia' }}</div>
+          <div class="dest-acc">Account: <strong>{{ settlementAccount()?.accountNumber || '' }}</strong> &middot;
+            Holder: {{ settlementAccount()?.accountHolderName || '' }}</div>
+        </div>
+      </div>
+
+      <!-- Amount input -->
+      <div class="form-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <label class="form-label" for="payout-amount-input">Withdrawal Amount (ETB)</label>
+          <span style="font-size:0.78rem;color:var(--xpay-text-soft)">Available: <strong>ETB {{ availableBalance() |
+              number:'1.2-2' }}</strong></span>
+        </div>
+        <div class="amount-input-group">
+          <span class="currency-addon">ETB</span>
+          <input id="payout-amount-input" type="number" class="amount-field-input" min="10" [max]="availableBalance()"
+            [(ngModel)]="payoutAmount" placeholder="0.00" />
+        </div>
+
+        <div class="quick-pills-row">
+          <button type="button" class="quick-pill" (click)="setPercentage(25)">25%</button>
+          <button type="button" class="quick-pill" (click)="setPercentage(50)">50%</button>
+          <button type="button" class="quick-pill" (click)="setPercentage(100)">Max (100%)</button>
+        </div>
+      </div>
+
+      <!-- Optional memo description -->
+      <div class="form-group">
+        <label class="form-label" for="payout-memo">Memo / Note (Optional)</label>
+        <input id="payout-memo" type="text" class="form-input" placeholder="e.g. Weekly vendor settlement"
+          [(ngModel)]="payoutDescription" />
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn btn-outline" type="button" (click)="closeRequestModal()" [disabled]="isSubmitting()">
+        Cancel
+      </button>
+      <button class="btn btn-gold" type="button" (click)="submitPayout()"
+        [disabled]="isSubmitting() || payoutAmount <= 0 || payoutAmount > availableBalance()">
+        @if (isSubmitting()) {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+          Processing…
+        } @else {
+        Confirm &amp; Disburse Payout
+        }
+      </button>
+    </footer>
+  </div>
+  }
+
+  <!-- Feedback Toast -->
+  @if (feedbackToast(); as toast) {
+  <div class="toast-banner">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+    <span>{{ toast }}</span>
+  </div>
+  }
+</div>

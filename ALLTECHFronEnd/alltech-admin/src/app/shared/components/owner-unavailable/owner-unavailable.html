@@ -1,0 +1,8 @@
+<section class="owner-unavailable" [class.compact]="compact()" role="status">
+  <div class="mark" aria-hidden="true">!</div>
+  <h2>{{ feature() }} {{ feature().endsWith('s') ? 'aren’t' : 'isn’t' }} available yet</h2>
+  <p>
+    This depends on {{ ownerLabel() }}@if (needs()) {, which doesn’t provide {{ needs() }} yet}@else {, which hasn’t released the API for it yet}.
+    It will appear here once that API is available — no placeholder data is shown in the meantime.
+  </p>
+</section>
